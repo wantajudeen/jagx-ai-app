@@ -1,9 +1,10 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class Env {
-  /// Permanent JagX key (unlimited). Overridden by .env / GitHub Secrets when set.
-  static const _defaultJagxKey = 'jagx-984199d487c01240f4515157a11cd6b4';
-  static const _defaultBase = 'https://jagx-ai-v2.onrender.com';
+  /// Server credentials must never be embedded in a mobile application.
+  /// Authenticated server-side integrations are handled by JagX backend services.
+  static String get jagxApiKey => '';
+
 
   /// Live Supabase project (same as website). Do not typo the ref: xxxyqzuwvavqsccnlkxa
   static const _defaultSupabaseUrl =
