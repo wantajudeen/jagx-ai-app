@@ -33,7 +33,8 @@
   }
   window.addEventListener('hashchange', applyRoute);
   function loadLocal(){
-    try{chats=JSON.parse(localStorage.getItem(sk('chats'))||'[]');}catch(e){chats=[];}\n    chats=chats.map(function(c){if(!c||!Array.isArray(c.msgs))return c;c.msgs=c.msgs.filter(function(m){return !(m&&m.role==='assistant'&&/JagX AI endpoint was not found \(404\)/i.test(String(m.content||''));});return c;});
+    try{chats=JSON.parse(localStorage.getItem(sk('chats'))||'[]');}catch(e){chats=[];}
+    chats=chats.map(function(c){if(!c||!Array.isArray(c.msgs))return c;c.msgs=c.msgs.filter(function(m){return !(m&&m.role==='assistant'&&/JagX AI endpoint was not found \(404\)/i.test(String(m.content||''));});return c;});
     try{vault=JSON.parse(localStorage.getItem(sk('vault'))||'[]');}catch(e){vault=[];}
     try{conns=JSON.parse(localStorage.getItem(sk('conns'))||'[]');}catch(e){conns=[];}
     try{projects=JSON.parse(localStorage.getItem(sk('projects'))||'[]');}catch(e){projects=[];}
@@ -73,7 +74,7 @@
     try{
       var result=await supabase.from('messages').select('chat_id,payload,updated_at').eq('user_id',session.user.id).order('updated_at',{ascending:false}).limit(100);
       if(result.error){console.warn('JagX cloud chat load:',result.error.message);return;}
-      var cloud=(result.data||[]).map(function(row){var p=row.payload||{};return {id:String(row.chat_id),title:p.title||'Conversation',msgs:(Array.isArray(p.msgs)?p.msgs:(Array.isArray(p)?p:[])).filter(function(m){return !(m&&m.role==='assistant'&&/JagX AI endpoint was not found \\(404\\)/i.test(String(m.content||'')));}),updated:p.updated||Date.parse(row.updated_at)||Date.now()};});
+      var cloud=(result.data||[]).map(function(row){var p=row.payload||{};return {id:String(row.chat_id),title:p.title||'Conversation',msgs:(Array.isArray(p.msgs)?p.msgs:(Array.isArray(p)?p:[])).filter(function(m){return !(m&&m.role==='assistant'&&/JagX AI endpoint was not found \(404\)/i.test(String(m.content||'')));}),updated:p.updated||Date.parse(row.updated_at)||Date.now()};});
       var map={};chats.forEach(function(x){map[x.id]=x;});
       cloud.forEach(function(x){if(!map[x.id]||(x.updated||0)>(map[x.id].updated||0))map[x.id]=x;});
       chats=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return (b.updated||0)-(a.updated||0);});
