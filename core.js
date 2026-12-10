@@ -403,9 +403,8 @@
     try{
       var mediaImage=text.match(/^(?:create|generate|draw)\s+(?:an?\s+)?image\s+(?:of|for|showing)\s*:?\s*(.+)$/i);
       var mediaVideo=text.match(/^(?:create|generate|make)\s+(?:a\s+)?video\s+(?:of|about|showing|for)\s*:?\s*(.+)$/i);
-      var endpoint=mediaImage?'/images/generate':(mediaVideo?'/video/generate':'/public-chat');
-      var chatMode=botOn?'agents':(mode==='build'?'reason':'fast');
-      var payload=mediaImage?{prompt:mediaImage[1],width:768,height:768}:(mediaVideo?{prompt:mediaVideo[1],duration:4,model:'google/veo-3.1-fast',aspect_ratio:'16:9'}:{message:prompt,history:history.slice(0,-1).slice(-8),mode:chatMode,reflect:mode==='build',stream:true});
+      var endpoint=mediaImage?'/images/generate':(mediaVideo?'/video/generate':(session?'/api/chat':'/public-chat'));
+      var payload=mediaImage?{prompt:mediaImage[1],width:768,height:768}:(mediaVideo?{prompt:mediaVideo[1],duration:4,model:'google/veo-3.1-fast',aspect_ratio:'16:9'}:{message:prompt,history:history.slice(0,-1).slice(-12),mode:'loop',stream:true});
       var requestHeaders={'Content-Type':'application/json'};if(session&&session.access_token)requestHeaders.Authorization='Bearer '+session.access_token;var requestBody=JSON.stringify(payload);var r=await fetch(API+endpoint,{method:'POST',headers:requestHeaders,body:requestBody});if(r.status===404&&endpoint==='/public-chat'){r=await fetch(API+'/api/public-chat',{method:'POST',headers:requestHeaders,body:requestBody});}
       var data={};
       if(payload.stream&&r.ok&&r.body&&window.TextDecoder&&String(r.headers.get('content-type')||'').indexOf('text/event-stream')!==-1){
@@ -445,13 +444,16 @@
             if(rawStream.indexOf('data:')===-1&&!/^</.test(rawStream.trim()))streamAnswer=rawStream.trim();
           }
         }
-        data=Object.assign({},data,{response:streamAnswer,agents_used:streamAgents});
+        if(!streamAnswer.trim()){
+          streamAnswer=streamError||'JagX AI finished the connection without returning an answer. Please retry; if it continues, the model provider needs attention.';
+        }
+        data=Object.assign({},data,{response:streamAnswer,agents_used:streamAgents,error:streamError});
       }else{data=await r.json().catch(function(){return {};});}
       setWorkStatus(r.ok?'Drafting response…':'Finishing request…');
       stopThinking();
       if(!r.ok){var why=data.detail||('HTTP '+r.status);if(r.status===404)why='JagX AI endpoint was not found (404). Check that the deployed service is Tajudeen001-security/JagX-ai-v2 and that it is running the latest main branch.';else if(r.status===502||r.status===503)why='JagX AI provider is temporarily unavailable ('+r.status+'). Check the backend provider keys, model name and quota. Details: '+why;history.push({role:'assistant',content:why});}
       else{
-        var ans=data.response||data.message||'';
+        var ans=data.response||data.message||data.error||'JagX AI returned an empty response. Please retry; the server did not provide answer text.';
         if(Array.isArray(data.agents_used)&&data.agents_used.length){ans+='\n\n— JagX agents: '+data.agents_used.join(', ');}
         if(data.thinking_summary&&mode==='build'){ans+='\n\n**Work summary**\n'+data.thinking_summary;}
         if(data.status==='processing')ans=(data.detail||'Your media job is processing. Automatic status updates are not available yet.')+(data.prediction_url?'\\n\\nJob status: '+data.prediction_url:'');
