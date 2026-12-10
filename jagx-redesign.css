@@ -103,3 +103,24 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(139,156,255,.45)!
 }
 @media(max-width:420px){#jxQuickPrompts .chip{font-size:11px}.empty h1{font-size:36px!important}.top-title{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Rich answer formatting: readable tables, lists and mathematical working. */
+.md-table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:16px 0 20px;border:1px solid #344158;border-radius:13px;background:#0e1521;overscroll-behavior-x:contain}
+.md-table{width:100%;border-collapse:separate;border-spacing:0;min-width:420px;font-size:13px;line-height:1.55}
+.md-table th{background:#1b2940;color:#dfe7ff;font-weight:650;text-align:left;padding:12px 14px;border-bottom:1px solid #3a4a66;white-space:nowrap}
+.md-table td{padding:11px 14px;color:#d2dbea;border-bottom:1px solid #263348;vertical-align:top}
+.md-table tr:last-child td{border-bottom:0}
+.md-table tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+.md-table tbody tr:hover{background:rgba(139,156,255,.07)}
+.md-ul{padding-left:24px;margin:10px 0 16px;color:#d9e2f0;line-height:1.8}
+.md-ul li{padding-left:4px;margin:3px 0}
+.md-p{line-height:1.8;margin:8px 0;color:inherit}
+.md-h{letter-spacing:-.035em;color:#f0f4ff;margin:22px 0 10px}
+.md-title{color:#cbd7ff;margin-top:16px}
+.md-math{display:block;max-width:100%;overflow-x:auto;padding:11px 15px;margin:10px 0 14px;border:1px solid #293b58;border-left:3px solid #9baaff;border-radius:9px;background:#111b2b;color:#e5eaff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.md-hr{border:0;border-top:1px solid #2b374b;margin:18px 0}
+.msg.bot .bubble .md-table-wrap,.msg.bot .bubble .md-math{color:#e1e8f5}
+.jxbot-msg.assistant .md-table-wrap{margin:12px 0}
+.jxbot-msg.assistant .md-table{font-size:12px}
+.jxbot-msg.assistant .md-math{font-size:12px}
+@media(max-width:600px){.md-table{font-size:12px}.md-table th,.md-table td{padding:9px 10px}.md-table-wrap{margin:12px 0}.md-math{font-size:12px}}
