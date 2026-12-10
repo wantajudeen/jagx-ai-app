@@ -406,10 +406,10 @@
       var endpoint=mediaImage?'/images/generate':(mediaVideo?'/video/generate':'/public-chat');
       var chatMode=botOn?'agents':(mode==='build'?'reason':'fast');
       var payload=mediaImage?{prompt:mediaImage[1],width:768,height:768}:(mediaVideo?{prompt:mediaVideo[1],duration:4,model:'google/veo-3.1-fast',aspect_ratio:'16:9'}:{message:prompt,history:history.slice(0,-1).slice(-8),mode:chatMode,reflect:mode==='build',stream:true});
-      var requestHeaders={'Content-Type':'application/json'};if(session&&session.access_token)requestHeaders.Authorization='Bearer '+session.access_token;var r=await fetch(API+endpoint,{method:'POST',headers:requestHeaders,body:JSON.stringify(payload)});
+      var requestHeaders={'Content-Type':'application/json'};if(session&&session.access_token)requestHeaders.Authorization='Bearer '+session.access_token;var requestBody=JSON.stringify(payload);var r=await fetch(API+endpoint,{method:'POST',headers:requestHeaders,body:requestBody});if(r.status===404&&endpoint==='/public-chat'){r=await fetch(API+'/api/public-chat',{method:'POST',headers:requestHeaders,body:requestBody});}
       var data={};
       if(payload.stream&&r.ok&&r.body&&window.TextDecoder&&String(r.headers.get('content-type')||'').indexOf('text/event-stream')!==-1){
-        var reader=r.body.getReader(),decoder=new TextDecoder(),buffer='',rawStream='',streamAnswer='',streamAgents=[];
+        var reader=r.body.getReader(),decoder=new TextDecoder(),buffer='',rawStream='',streamAnswer='',streamError='',streamAgents=[];
         function consumeJagXEvent(block){
           var line=block.split(/\r?\n/).find(function(x){return x.indexOf('data:')===0;});
           if(!line)return;
@@ -423,7 +423,7 @@
             else if(kind==='reflecting'||kind==='critique'){setWorkStatus('Reviewing the response…');}
             else if(kind==='token'){streamAnswer+=ev.token||ev.text||'';}
             else if(kind==='answer'){streamAnswer=ev.text||ev.response||streamAnswer;}
-            else if(kind==='error'){streamAnswer+='\\n\\nRequest issue: '+(ev.detail||ev.message||'stream failed');}
+            else if(kind==='error'){streamError=String(ev.detail||ev.message||'JagX AI could not complete this request.');if(!streamAnswer.trim())streamAnswer=streamError;}
             if(Array.isArray(ev.agents_used))streamAgents=ev.agents_used;
           }catch(ignore){}
         }
@@ -464,7 +464,7 @@
         speakReply(ans);
       }
       renderAll();saveLocal();
-    }catch(e){stopThinking();history.push({role:'assistant',content:'Network issue — try again.'});renderAll();}
+    }catch(e){stopThinking();var detail=e&&e.message?String(e.message):'Connection interrupted';history.push({role:'assistant',content:'Message was not delivered. '+detail+'. Your draft has been restored so you can retry.'});if(input&&!input.value){input.value=text;resizeComposer();}renderAll();}
     finally{sendBtn.disabled=false;input.focus();}
   }
   window.JagXSend=send;window.JagXGo=go;sendBtn.onclick=send;
