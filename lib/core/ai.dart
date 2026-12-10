@@ -327,14 +327,14 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
               detail = (decoded['detail'] ?? decoded['message'] ?? detail).toString();
             }
           } catch (_) {
-            if (raw.trim().isNotEmpty) detail = raw.trim().substring(0, raw.trim().length.clamp(0, 300));
+            if (raw.trim().isNotEmpty) detail = raw.trim().substring(0, raw.trim().length > 300 ? 300 : raw.trim().length);
           }
           return 'JagX AI request failed (HTTP ${res.statusCode}): $detail';
         }
 
         final answer = StringBuffer();
         String? streamError;
-        for (final line in raw.split(RegExp(r'\\r?\\n'))) {
+        for (final line in raw.split(RegExp(r'\r?\n'))) {
           if (!line.startsWith('data:')) continue;
           final eventText = line.substring(5).trim();
           if (eventText.isEmpty || eventText == '[DONE]') continue;
