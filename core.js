@@ -34,7 +34,7 @@
   window.addEventListener('hashchange', applyRoute);
   function loadLocal(){
     try{chats=JSON.parse(localStorage.getItem(sk('chats'))||'[]');}catch(e){chats=[];}
-    chats=chats.map(function(c){if(!c||!Array.isArray(c.msgs))return c;c.msgs=c.msgs.filter(function(m){return !(m&&m.role==='assistant'&&/JagX AI endpoint was not found \(404\)/i.test(String(m.content||''));});return c;});
+    chats=chats.map(function(c){if(!c||!Array.isArray(c.msgs))return c;c.msgs=c.msgs.filter(function(m){return !(m&&m.role==='assistant'&&/JagX AI endpoint was not found \(404\)/i.test(String(m.content||'')));});return c;});
     try{vault=JSON.parse(localStorage.getItem(sk('vault'))||'[]');}catch(e){vault=[];}
     try{conns=JSON.parse(localStorage.getItem(sk('conns'))||'[]');}catch(e){conns=[];}
     try{projects=JSON.parse(localStorage.getItem(sk('projects'))||'[]');}catch(e){projects=[];}
