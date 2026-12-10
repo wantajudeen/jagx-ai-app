@@ -50,8 +50,8 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
   static Future<String?> runTools(String userText) async {
     final connectors = await ConnectorsStore.enabled();
     final headers = <String, dynamic>{'Content-Type': 'application/json'};
-    final key = Env.jagxApiKey.trim();
-    if (key.isNotEmpty) headers['x-api-key'] = key;
+    // The mobile client must never carry a server API key. Private tool access
+    // is provided by the authenticated backend, not by a key embedded in an APK.
 
     // Prefer backend MCP proxy when deployed
     try {
@@ -275,8 +275,6 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
   static Future<String?> _jagxChat({
     required List<Map<String, String>> messages,
   }) async {
-    final key = Env.jagxApiKey.trim();
-
     final lastUser = messages.reversed.firstWhere(
       (m) => m['role'] == 'user',
       orElse: () => <String, String>{},
@@ -297,12 +295,11 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
     }
 
     final headers = <String, dynamic>{'Content-Type': 'application/json'};
-    if (key.isNotEmpty) headers['x-api-key'] = key;
 
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final res = await _dio.post(
-          key.isEmpty ? '$_base/public-chat' : '$_base/chat',
+          '$_base/public-chat',
           options: Options(
             headers: headers,
             validateStatus: (s) => s != null && s < 500,
