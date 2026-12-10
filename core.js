@@ -21,8 +21,8 @@
   function applyRoute(){
     var r=currentRoute();
     document.querySelectorAll('.nav a[data-route]').forEach(function(a){var dr=a.getAttribute('data-route');a.classList.toggle('on', dr===r || (r==='build'&&dr==='chat'));});
-    if(r==='build'){mode='build';botOn=false;document.getElementById('modeChip').textContent='Build · Fast';input.placeholder='Describe the outcome you want to build…';document.getElementById('topTitle').textContent='WORKSPACE / BUILD';}
-    else if(r==='chat'){mode='chat';botOn=false;document.getElementById('modeChip').textContent='Chat · Fast';input.placeholder='Tell JagX what you’re working on…';document.getElementById('topTitle').textContent='WORKSPACE / CHAT';}
+    if(r==='build'){mode='build';botOn=false;document.getElementById('modeChip').textContent='Build · Fast';input.placeholder='';document.getElementById('topTitle').textContent='WORKSPACE / BUILD';}
+    else if(r==='chat'){mode='chat';botOn=false;document.getElementById('modeChip').textContent='Chat · Fast';input.placeholder='';document.getElementById('topTitle').textContent='WORKSPACE / CHAT';}
     else if(r==='bot'){document.getElementById('topTitle').textContent='Bot';renderBots();}
     else document.getElementById('topTitle').textContent=r.charAt(0).toUpperCase()+r.slice(1);
     document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');p.style.display='none';});
@@ -105,14 +105,14 @@
       window.__jagxUserId=(u.id||'guest');
       document.getElementById('userChip').textContent=label;document.getElementById('av').textContent=(label[0]||'J').toUpperCase();
       if(topBtn)topBtn.style.display='none';
-      if(input&&!input.value)input.placeholder=(mode==='build'?'Describe the outcome you want to build…':(botOn?'Give the bot one clear task…':'Tell JagX what you’re working on…'));
+      if(input&&!input.value)input.placeholder='';
       loadLocal();renderHist();renderAll();renderConns();renderVault();renderProjects();renderBots();applyRoute();loadChatsCloud();
     }else{
       main.classList.remove('locked');authModal.classList.remove('open');
       window.__jagxUserId='guest';
       document.getElementById('userChip').textContent='Guest';document.getElementById('av').textContent='J';
       if(topBtn){topBtn.style.display='';topBtn.textContent='Sign in';}
-      if(input&&!input.value)input.placeholder='Tell JagX what you’re working on…';
+      if(input&&!input.value)input.placeholder='';
       loadLocal();renderHist();renderAll();
     }
   }
@@ -128,7 +128,7 @@
   document.getElementById('btnNew').onclick=function(){newChat();go('chat');};
   var clearChatsBtn=document.getElementById('clearChats');
   if(clearChatsBtn)clearChatsBtn.onclick=function(){if(!confirm('Delete all chat history stored in this browser? This cannot be undone.'))return;chats=[];chatId=uid();history=[];activeProject=null;chats=[{id:chatId,title:'New conversation',msgs:[],updated:Date.now()}];saveLocal();renderAll();};
-  document.getElementById('botLive').onclick=function(){go('chat');botOn=true;mode='bot';document.getElementById('modeChip').textContent='Bot · Live';input.placeholder='Give the bot one clear task…';};
+  document.getElementById('botLive').onclick=function(){go('chat');botOn=true;mode='bot';document.getElementById('modeChip').textContent='Bot · Live';input.placeholder='';};
   document.getElementById('goConn').onclick=function(){go('conn');};
   document.getElementById('goVault').onclick=function(){go('vault');};
   document.getElementById('goSkills').onclick=function(){go('skills');};
