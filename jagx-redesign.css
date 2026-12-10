@@ -124,3 +124,24 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(139,156,255,.45)!
 .jxbot-msg.assistant .md-table{font-size:12px}
 .jxbot-msg.assistant .md-math{font-size:12px}
 @media(max-width:600px){.md-table{font-size:12px}.md-table th,.md-table td{padding:9px 10px}.md-table-wrap{margin:12px 0}.md-math{font-size:12px}}
+
+
+/* One clean composer surface: keep the typing area inside the shell visually seamless. */
+.composer textarea#input,
+.composer textarea#input:focus,
+.composer textarea#input:hover {
+  display:block!important;
+  width:100%!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+  padding:8px 3px!important;
+  margin:0!important;
+  color:var(--text)!important;
+}
+.composer textarea#input:focus-visible{outline:0!important;box-shadow:none!important}
+.composer{background:#171b18!important;border:1px solid #303831!important;border-radius:16px!important;padding:12px 15px 10px!important;gap:7px!important}
+.composer:focus-within{border-color:#53634a!important;box-shadow:0 0 0 1px rgba(181,215,122,.07)!important}
+@media(max-width:800px){.composer{border-radius:15px!important;padding:10px 12px 9px!important}.composer textarea#input{padding:6px 2px!important}}
