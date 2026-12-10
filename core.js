@@ -411,7 +411,7 @@
       var mediaVideo=text.match(/^(?:create|generate|make)\s+(?:a\s+)?video\s+(?:of|about|showing|for)\s*:?\s*(.+)$/i);
       var endpoint=mediaImage?'/images/generate':(mediaVideo?'/video/generate':'/public-chat');
       var chatMode=botOn?'agents':(mode==='build'?'reason':'fast');
-      var payload=mediaImage?{prompt:mediaImage[1],width:768,height:768}:(mediaVideo?{prompt:mediaVideo[1],duration:4,model:'google/veo-3.1-fast',aspect_ratio:'16:9'}:{message:prompt,history:history.slice(0,-1).slice(-8),mode:chatMode,reflect:mode==='build',stream:chatMode!=='fast'});
+      var payload=mediaImage?{prompt:mediaImage[1],width:768,height:768}:(mediaVideo?{prompt:mediaVideo[1],duration:4,model:'google/veo-3.1-fast',aspect_ratio:'16:9'}:{message:prompt,history:history.slice(0,-1).slice(-8),mode:chatMode,reflect:mode==='build',stream:true});
       var requestHeaders={'Content-Type':'application/json'};if(session&&session.access_token)requestHeaders.Authorization='Bearer '+session.access_token;var r=await fetch(API+endpoint,{method:'POST',headers:requestHeaders,body:JSON.stringify(payload)});
       var data={};
       if(payload.stream&&r.ok&&r.body&&window.TextDecoder&&String(r.headers.get('content-type')||'').indexOf('text/event-stream')!==-1){
