@@ -1,0 +1,105 @@
+/* JagX AI — 2026 workspace redesign. Existing IDs and behaviours are intentionally preserved. */
+:root{
+ --bg:#090b10;--panel:#0e121a;--card:#121823;--line:#202a39;--text:#edf2fb;--muted:#9aa8bb;--dim:#718097;
+ --accent:#8b9cff;--accent-2:#6ce3d0;--accent-ink:#10162c;--gold:#9baaff;
+ --shadow:0 24px 70px rgba(0,0,0,.36);--focus:#aab5ff;
+}
+html,body{background:var(--bg)!important;color:var(--text)!important;scrollbar-color:#344158 transparent}
+body{letter-spacing:-.018em;background:radial-gradient(ellipse at 58% -18%,rgba(95,116,210,.13),transparent 42%),var(--bg)!important}
+.side{width:272px;min-width:272px;background:rgba(12,16,24,.97)!important;border-right:1px solid #202a39!important;box-shadow:12px 0 40px rgba(0,0,0,.12)}
+.side-top{padding:23px 20px 22px!important;border-bottom:1px solid #202a39}
+.side-top img{width:38px;height:38px;border-radius:12px;background:#202a42!important;padding:5px}
+.side-top b{font-size:16px;letter-spacing:-.045em;color:#f4f6ff}
+.side-top .by{color:#9baaff!important;letter-spacing:.13em}
+.nav{padding:15px 12px 18px}
+.nav .sec{padding:21px 12px 8px;color:#64728a;letter-spacing:.15em}
+.nav a{padding:11px 12px;border-radius:10px;color:#9aa8bb;margin:2px 0;gap:11px}
+.nav a:before{width:7px;height:7px;border-radius:2px;border-color:#65738c}
+.nav a:hover{background:#182131;color:#f3f6ff}
+.nav a.on{background:linear-gradient(100deg,rgba(139,156,255,.19),rgba(108,227,208,.06));color:#dce3ff;box-shadow:inset 2px 0 #9baaff}
+.nav a.on:before{background:#aab5ff;border-color:#aab5ff}
+.hitem{border-radius:8px;color:#aab5c8}
+.hitem:hover{background:#182131}
+.side-bot{border-color:#202a39!important;padding:14px}
+.who{border:1px solid transparent;border-radius:12px}
+.who:hover{background:#182131;border-color:#29364a}
+.av{background:linear-gradient(135deg,#9baaff,#6ce3d0)!important;color:#0a1020!important;border-radius:11px}
+.wrap{background:transparent!important}
+.top{height:64px;min-height:64px;padding:0 clamp(16px,3vw,36px);background:rgba(9,11,16,.82)!important;border-bottom:1px solid #202a39!important;backdrop-filter:blur(18px)}
+.top-title{color:#cbd5e5;font-size:11px;letter-spacing:.14em}
+.icon-btn{border-radius:10px;color:#9aa8bb}
+.icon-btn:hover{background:#1a2332;color:#fff}
+.main{max-width:1240px}
+.thread{padding:clamp(24px,4vw,60px) clamp(18px,6vw,88px)}
+.empty{max-width:790px;justify-content:center;padding:30px 0 52px}
+.empty:before{content:"JAGX INTELLIGENCE  /  YOUR AI WORKSPACE";font-size:10px;letter-spacing:.19em;color:#9baaff;margin-bottom:24px}
+.empty h1{font-size:clamp(38px,5.7vw,66px)!important;line-height:1.04;letter-spacing:-.075em!important;font-weight:620!important;color:#f3f6ff!important;max-width:760px}
+.empty p{font-size:15px;line-height:1.75;color:#9eabc0;max-width:550px;margin-top:18px}
+#jxQuickPrompts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;width:100%;max-width:700px;margin:30px 0 0!important}
+#jxQuickPrompts .chip{min-height:64px;display:flex;align-items:center;gap:10px;padding:14px 15px!important;border:1px solid #263247!important;border-radius:13px!important;background:rgba(17,24,36,.72)!important;color:#c8d3e5!important;font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.12);transition:transform .18s,border-color .18s,background .18s}
+#jxQuickPrompts .chip:after{content:"↗";margin-left:auto;color:#aab5ff;font-size:15px}
+#jxQuickPrompts .chip:hover{transform:translateY(-2px);background:#182236!important;border-color:#6678bd!important;color:#fff!important}
+.msg{margin-bottom:30px}
+.msg.user .bubble{max-width:min(100%,760px);background:#1a2333!important;border:1px solid #2b3a54!important;color:#eef3ff!important;border-radius:17px 17px 5px 17px;padding:13px 17px}
+.msg.bot .bubble{max-width:820px;color:#e0e7f2!important;font-size:15px;line-height:1.82}
+.msg-actions{opacity:.85}
+pre.code,.msg pre{background:#0d131e!important;border:1px solid #29364a!important;border-radius:13px!important;color:#eaf0ff!important;padding:17px!important}
+.copy-btn{background:#202d43!important;color:#dbe5ff!important;border:1px solid #344665!important;border-radius:8px}
+.composer-wrap{padding:12px clamp(12px,4vw,48px) max(18px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(9,11,16,0),rgba(9,11,16,.96) 22%)!important}
+.composer{max-width:860px;padding:14px 16px 12px!important;background:rgba(18,24,35,.96)!important;border:1px solid #2c394e!important;border-radius:19px!important;box-shadow:0 16px 48px rgba(0,0,0,.3)!important;gap:10px}
+.composer:focus-within{border-color:#697ac1!important;box-shadow:0 0 0 3px rgba(139,156,255,.08),0 16px 48px rgba(0,0,0,.3)!important}
+.composer textarea,#input{font-size:14px!important;line-height:1.7;color:#f0f4fc!important;min-height:32px}
+.composer textarea::placeholder,#input::placeholder{color:#77869d!important}
+.bar{gap:9px}
+.plus,.send{width:37px;height:37px;border-radius:11px}
+.plus{border:1px solid #344158!important;background:#192334!important;color:#b9c7e1!important}
+.plus:hover{background:#26354d!important}
+.send,.solid{background:linear-gradient(135deg,#a5b1ff,#79d9d0)!important;color:#0d1423!important;border:0!important;font-weight:800;box-shadow:0 5px 18px rgba(122,151,255,.16)}
+.send:hover,.solid:hover{filter:brightness(1.08)}
+.send:disabled{opacity:.4}
+.foot{font-size:10px;color:#6e7c91;margin-top:12px}
+.foot span{color:#9baaff!important}
+.page{max-width:1080px;padding:clamp(22px,4vw,52px);scrollbar-color:#344158 transparent}
+.ph{font-size:clamp(30px,4vw,42px);letter-spacing:-.06em;color:#f2f5fc;font-weight:620}
+.lead{color:#9aa8bb;line-height:1.75;max-width:680px}
+.box,.card,.modal .card{background:linear-gradient(145deg,rgba(20,28,42,.96),rgba(14,19,29,.96))!important;border:1px solid #29364a!important;border-radius:16px!important;padding:20px!important;box-shadow:0 16px 45px rgba(0,0,0,.18)!important;color:#e9eff9}
+.box{margin-bottom:14px}
+.tiny,.sub{color:#8d9bb0}
+label{color:#b6c2d5}
+.page input,.page select,.page textarea:not(#input),.box input,.box select,.box textarea,.card input,input,textarea,select{background:#0d1420!important;border:1px solid #2c3a50!important;color:#edf2fb!important;border-radius:10px}
+input::placeholder,textarea::placeholder{color:#72829a!important}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(139,156,255,.45)!important;outline-offset:1px}
+.full,.tog,.srow{border-radius:10px}
+.ghost{border:1px solid #34435b!important;color:#d5def0!important;background:#141d2b!important}
+.ghost:hover{background:#202d42!important}
+.srow{border-bottom:1px solid #263247!important;color:#e2e9f5!important;padding:16px 10px}
+.srow:hover{background:#192436!important}
+.modal{background:rgba(2,5,10,.82)!important;backdrop-filter:blur(12px)}
+.auth-modal,.modal .card{background:#121a28!important;border-color:#34435b!important}
+.md-table{background:#111a28!important}.md-table th{background:#1d2a40!important}.md-table th,.md-table td{border-color:#344158!important}
+.md-math{background:#172338!important;border-color:#344158!important}
+#jxBotBox{background:#111a28!important;border:1px solid #2d3b52!important;border-radius:18px!important}
+#jxBotBox textarea{background:#0b121e!important;border:1px solid #344158!important;border-radius:12px!important;color:#eef3ff!important}
+.jxbot-modes button,.jxbot-quick button{border-color:#344158!important;background:#172235!important;color:#cbd6e9!important}
+.jxbot-modes button.active{background:#aab5ff!important;color:#0c1322!important}
+.jxbot-msg.assistant{background:#172235!important;border:1px solid #2a3a53!important;border-radius:13px!important}
+.jxbot-msg.user{background:#26334a!important;border-radius:13px!important}
+#jxRun{background:linear-gradient(135deg,#a5b1ff,#79d9d0)!important;color:#0d1423!important}
+#jxImageViewer{background:rgba(2,5,10,.96)!important}
+@media(max-width:800px){
+ .side{width:min(86vw,310px);min-width:0;box-shadow:24px 0 70px rgba(0,0,0,.55)}
+ .side-top{padding-top:max(20px,env(safe-area-inset-top))}
+ .top{height:58px;min-height:58px;padding:0 13px}
+ .thread{padding:22px 15px}
+ .empty{justify-content:flex-start;padding:34px 0 28px}
+ .empty h1{font-size:clamp(36px,10vw,49px)!important}
+ .empty p{font-size:13px}
+ #jxQuickPrompts{grid-template-columns:1fr;gap:8px!important;margin-top:24px!important}
+ #jxQuickPrompts .chip{min-height:55px;padding:12px 13px!important}
+ .composer-wrap{padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+ .composer{padding:11px!important;border-radius:15px!important}
+ .page{padding:23px 15px}
+ .box,.card{padding:16px!important}
+}
+@media(max-width:420px){#jxQuickPrompts .chip{font-size:11px}.empty h1{font-size:36px!important}.top-title{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
