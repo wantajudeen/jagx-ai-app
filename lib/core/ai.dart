@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'agents.dart';
@@ -294,7 +296,12 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
       history.removeLast();
     }
 
-    final headers = <String, dynamic>{'Content-Type': 'application/json'};
+    // The backend public-chat endpoint streams Server-Sent Events, not JSON.
+    // Parse the stream explicitly; decoding it as a JSON map caused blank replies.
+    final headers = <String, dynamic>{
+      'Content-Type': 'application/json',
+      'Accept': 'text/event-stream',
+    };
 
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
@@ -302,6 +309,7 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
           '$_base/public-chat',
           options: Options(
             headers: headers,
+            responseType: ResponseType.plain,
             validateStatus: (s) => s != null && s < 500,
           ),
           data: {
@@ -309,24 +317,68 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
             if (history.isNotEmpty) 'history': history,
           },
         );
-        if (res.statusCode == 200) {
-          final data = res.data;
-          if (data is Map && data['response'] != null) {
-            final out = data['response'].toString().trim();
-            if (out.isNotEmpty) return out;
+
+        final raw = res.data?.toString() ?? '';
+        if (res.statusCode != 200) {
+          var detail = 'The AI service rejected the request.';
+          try {
+            final decoded = jsonDecode(raw);
+            if (decoded is Map) {
+              detail = (decoded['detail'] ?? decoded['message'] ?? detail).toString();
+            }
+          } catch (_) {
+            if (raw.trim().isNotEmpty) detail = raw.trim().substring(0, raw.trim().length.clamp(0, 300));
+          }
+          return 'JagX AI request failed (HTTP ${res.statusCode}): $detail';
+        }
+
+        final answer = StringBuffer();
+        String? streamError;
+        for (final line in raw.split(RegExp(r'\\r?\\n'))) {
+          if (!line.startsWith('data:')) continue;
+          final eventText = line.substring(5).trim();
+          if (eventText.isEmpty || eventText == '[DONE]') continue;
+          try {
+            final event = jsonDecode(eventText);
+            if (event is! Map) continue;
+            final kind = (event['type'] ?? event['event'] ?? '').toString();
+            if (kind == 'token') {
+              answer.write(event['text'] ?? event['token'] ?? '');
+            } else if (kind == 'answer') {
+              final finalText = (event['text'] ?? event['response'] ?? '').toString();
+              if (finalText.trim().isNotEmpty) {
+                answer
+                  ..clear()
+                  ..write(finalText);
+              }
+            } else if (kind == 'error') {
+              streamError = (event['message'] ?? event['detail'] ??
+                      'The AI provider could not complete the request.')
+                  .toString();
+            }
+          } catch (_) {
+            // Ignore malformed keep-alive or non-JSON SSE lines.
           }
         }
-        if (res.statusCode == 401) return null;
-      } on DioException {
+
+        if (answer.toString().trim().isNotEmpty) {
+          return answer.toString().trim();
+        }
+        if (streamError != null) {
+          return 'JagX AI could not respond: $streamError';
+        }
+        return 'JagX AI returned an empty response. Please try again.';
+      } on DioException catch (error) {
         if (attempt < 2) {
           await Future.delayed(Duration(seconds: 2 + attempt * 2));
           continue;
         }
-      } catch (_) {
-        break;
+        return 'JagX AI connection failed: ${error.type.name}. Check your internet connection and try again.';
+      } catch (error) {
+        return 'JagX AI could not read the server response: ${error.runtimeType}.';
       }
     }
-    return null;
+    return 'JagX AI could not connect after three attempts. Please try again.';
   }
 
   static Future<String?> _openRouter({
