@@ -145,3 +145,20 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(139,156,255,.45)!
 .composer{background:#171b18!important;border:1px solid #303831!important;border-radius:16px!important;padding:12px 15px 10px!important;gap:7px!important}
 .composer:focus-within{border-color:#53634a!important;box-shadow:0 0 0 1px rgba(181,215,122,.07)!important}
 @media(max-width:800px){.composer{border-radius:15px!important;padding:10px 12px 9px!important}.composer textarea#input{padding:6px 2px!important}}
+
+
+/* Live tool activity in chat */
+.thinking{
+ display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;
+ margin:12px 0 20px;padding:10px 13px;border:1px solid #2b3b52;border-radius:12px;
+ background:linear-gradient(120deg,rgba(25,36,55,.92),rgba(17,25,38,.92));
+ color:#cbd8ef!important;font-size:12px;font-weight:600;letter-spacing:.005em;
+ box-shadow:0 8px 24px rgba(0,0,0,.16)
+}
+.thinking:before{
+ content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;
+ background:#8fe0d3;box-shadow:0 0 0 4px rgba(108,227,208,.12);
+ animation:jxActivityPulse 1.2s ease-in-out infinite
+}
+@keyframes jxActivityPulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.thinking:before{animation:none}}
