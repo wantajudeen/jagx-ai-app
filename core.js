@@ -4,7 +4,7 @@
   var SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4eHlxenV3dmF2cXNjY25sa3hhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NjY4MDcsImV4cCI6MjEwNTE0MjgwN30.pd3D3ULeR90gM7HB8xAlERr8swUyc_aJaIxDqc-vH2Y';
   var supabase=null,session=null,modeSignUp=false,mode='chat',botOn=false,pendingFile=null;var pendingAtts=[];
   var chats=[],chatId=null,history=[],vault=[],conns=[],projects=[],bots=[],activeProject=null,editingIndex=null,cloudTimer=null,cloudLoading=false;
-  var thinkEl=null,thinkTimer=null,thinkStart=0;
+  var thinkEl=null,thinkTimer=null,thinkStart=0,thinkLabel='Calling JagX AI…';
   var thread=document.getElementById('thread'),empty=document.getElementById('empty');
   var input=document.getElementById('input'),sendBtn=document.getElementById('send'),main=document.getElementById('main');
   var authModal=document.getElementById('authModal'),authErr=document.getElementById('authErr'),authOk=document.getElementById('authOk');
@@ -342,9 +342,25 @@
     });
     thread.scrollTop=thread.scrollHeight;
   }
-  function setWorkStatus(label){if(thinkEl)thinkEl.textContent=label;}
-  function startThinking(agentMode){stopThinking();thinkStart=Date.now();thinkEl=document.createElement('div');thinkEl.className='thinking';thinkEl.setAttribute('role','status');thinkEl.setAttribute('aria-live','polite');thinkEl.textContent='Calling JagX AI…';thread.appendChild(thinkEl);empty.style.display='none';var stages=agentMode?['Calling JagX AI…','Routing task to agent mode…','Using configured AI providers…','Working through your request…']:['Calling JagX AI…','Using the selected chat mode…','Working through your request…'];var stage=0;thinkTimer=setInterval(function(){if(!thinkEl)return;var elapsed=Math.floor((Date.now()-thinkStart)/1000);if(stage<stages.length-1&&elapsed>=stage+2){stage++;}thinkEl.textContent=stages[stage]+' · '+elapsed+'s';},700);}
-  function stopThinking(){if(thinkTimer){clearInterval(thinkTimer);thinkTimer=null;}if(thinkEl&&thinkEl.parentNode)thinkEl.parentNode.removeChild(thinkEl);thinkEl=null;}
+  function setWorkStatus(label){thinkLabel=String(label||'Working…');if(thinkEl){var elapsed=Math.floor((Date.now()-thinkStart)/1000);thinkEl.textContent=thinkLabel+' · '+elapsed+'s';}}
+  function toolActivityLabel(name){
+    var labels={
+      jagx_connect_search:'Searching JagX Connect public posts',
+      x_search:'Searching public posts on X',
+      web_search:'Searching the live web',
+      fetch_url:'Reading the selected web page',
+      list_jagx_mail_messages:'Checking your JagX Mail inbox',
+      read_jagx_mail_message:'Opening the selected JagX Mail message',
+      find_jagx_mail_verification_code:'Finding your email verification code',
+      send_email_via_jagx_mail:'Preparing an email in JagX Mail',
+      calculator:'Calculating the answer',
+      run_code:'Running code in the sandbox',
+      recall:'Checking relevant saved memory'
+    };
+    return labels[name]||('Using '+String(name||'connected tools').replace(/_/g,' '));
+  }
+  function startThinking(agentMode){stopThinking();thinkStart=Date.now();thinkLabel='Calling JagX AI…';thinkEl=document.createElement('div');thinkEl.className='thinking';thinkEl.setAttribute('role','status');thinkEl.setAttribute('aria-live','polite');thinkEl.textContent=thinkLabel;thread.appendChild(thinkEl);empty.style.display='none';var stages=agentMode?['Calling JagX AI…','Routing task to agent mode…','Using configured AI providers…','Working through your request…']:['Calling JagX AI…','Using the selected chat mode…','Working through your request…'];var stage=0;thinkTimer=setInterval(function(){if(!thinkEl)return;var elapsed=Math.floor((Date.now()-thinkStart)/1000);if(thinkLabel==='Calling JagX AI…'&&stage<stages.length-1&&elapsed>=stage+2){stage++;thinkLabel=stages[stage];}thinkEl.textContent=thinkLabel+' · '+elapsed+'s';},700);}
+  function stopThinking(){if(thinkTimer){clearInterval(thinkTimer);thinkTimer=null;}if(thinkEl&&thinkEl.parentNode)thinkEl.parentNode.removeChild(thinkEl);thinkEl=null;thinkLabel='';}
   function loadSkills(){try{return JSON.parse(localStorage.getItem(sk('skills'))||'[]').filter(function(s){return s&&s.name&&s.body;});}catch(e){return [];}}
   function saveSkills(list){try{localStorage.setItem(sk('skills'),JSON.stringify(list));}catch(e){}}
   function renderSkills(){
@@ -417,11 +433,16 @@
             var ev=JSON.parse(raw),kind=ev.event||ev.type||'';
             if(kind==='status'||kind==='thinking'||kind==='plan'){setWorkStatus(ev.message||'Planning your response…');}
             else if(kind==='agent_start'){setWorkStatus('Calling '+String(ev.agent||'agent')+'…');}
-            else if(kind==='tool_use'||kind==='tool_call'){setWorkStatus('Using '+String(ev.tool||ev.name||'tools')+'…');}
+            else if(kind==='tool_use'||kind==='tool_call'){setWorkStatus(toolActivityLabel(ev.tool||ev.name));}
+            else if(kind==='tool_result'){
+              var toolName=ev.name||ev.tool||'tool';
+              setWorkStatus(ev.ok===false?'Could not complete '+toolActivityLabel(toolName).toLowerCase()+'.':'Lookup complete — preparing your answer');
+            }
+            else if(kind==='guard'){if(ev.verdict==='review')setWorkStatus('Waiting for your approval');}
             else if(kind==='agent_done'){if(ev.agent&&streamAgents.indexOf(ev.agent)<0)streamAgents.push(ev.agent);setWorkStatus('Drafting response…');}
             else if(kind==='reflecting'||kind==='critique'){setWorkStatus('Reviewing the response…');}
-            else if(kind==='token'){streamAnswer+=ev.token||ev.text||'';}
-            else if(kind==='answer'){streamAnswer=ev.text||ev.response||streamAnswer;}
+            else if(kind==='token'){streamAnswer+=ev.token||ev.text||'';if(streamAnswer.length<160)setWorkStatus('Writing the answer…');}
+            else if(kind==='answer'){streamAnswer=ev.text||ev.response||streamAnswer;setWorkStatus('Finishing your answer…');}
             else if(kind==='error'){streamError=String(ev.detail||ev.message||'JagX AI could not complete this request.');if(!streamAnswer.trim())streamAnswer=streamError;}
             if(Array.isArray(ev.agents_used))streamAgents=ev.agents_used;
           }catch(ignore){}
