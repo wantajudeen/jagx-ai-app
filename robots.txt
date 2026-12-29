@@ -1,3 +1,15 @@
 User-agent: *
 Allow: /
 Sitemap: https://jagxai.name.ng/sitemap.xml
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
