@@ -19,6 +19,6 @@ Read only public pages. Do not access accounts, messages, private financial reco
 - [JagX AI homepage](https://jagxai.name.ng/)
 - [JagX Connect] (https://www.jagx-buddy-connect.name.ng)
 - [JagX Connect source](https://github.com/Tajudeen001-security/jagx-connect-mobile)
-- [JRILICENSE agent facts](https://jrilicense.vercel.app/agents/)
+- [JRILICENSE agent facts](https://jrilicense-intelligence.vercel.app/agents/)
 
 Last reviewed: 2026-12-29.
