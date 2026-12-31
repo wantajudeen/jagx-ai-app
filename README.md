@@ -37,6 +37,54 @@ Branding: **JagX by JRILICENSE** · Terms · Privacy.
 
 `/chat` · `/news` · `/geo` · `/weather` · `/mcp/*` · `/jobs` · `/vault` · `/code/*` · `/memory` · `/sandbox/*` · `/ready`
 
+## Run JagX AI locally with V2
+
+The V2 repository is the AI engine and API used by this website and mobile app:
+[**Tajudeen001-security/JagX-ai-v2**](https://github.com/Tajudeen001-security/JagX-ai-v2).
+
+### 1. Start the V2 backend
+
+Follow [V2's local development and app integration guide](https://github.com/Tajudeen001-security/JagX-ai-v2/blob/main/docs/jagx-app-integration.md). Clone V2, create a Python virtual environment, install `server/requirements.txt`, copy its root `.env.example` to `.env`, set a strong `JAGX_JWT_SECRET`, and start Ollama (or another OpenAI-compatible local model server). Start FastAPI from the `server` directory:
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Check `http://127.0.0.1:8000/api/health` before starting the clients.
+
+### 2. Run this website against your local V2 server
+
+Edit `runtime-config.js` and change `apiBase` to `http://127.0.0.1:8000`. From the root of this repository, serve the static site:
+
+```bash
+python -m http.server 5174
+```
+
+Open `http://127.0.0.1:5174`. The website keeps its existing Supabase sign-in. For authenticated chat, it sends the Supabase access token to V2, which verifies the session server-side and maps it to a private V2 account. Configure V2's `JAGX_SUPABASE_URL` and `JAGX_SUPABASE_ANON_KEY` to match the app's Supabase Auth project. Use the public anon key only; never use a service-role key.
+
+For production, `runtime-config.js` points to `https://jagx-ai-v2.onrender.com` by default.
+
+### 3. Run the Flutter app against local V2
+
+Copy the existing `.env.example` to `.env` (the `.env` file is git-ignored). Set the API address for your device:
+
+```dotenv
+# Android emulator:
+JAGX_API_BASE=http://10.0.2.2:8000
+
+# iOS simulator or desktop:
+# JAGX_API_BASE=http://127.0.0.1:8000
+```
+
+For a physical Android device, use your development computer's LAN IP address instead of `10.0.2.2`, and keep both devices on the same network. Then run:
+
+```bash
+flutter pub get
+flutter run
+```
+
+Signed-in mobile users are authenticated by V2 through their Supabase access token and use the private `/api/chat` route. Signed-out chat uses V2's rate-limited `/api/public-chat` route. The Flutter client stores the V2 conversation ID locally for the signed-in account. Never put server API keys or signing secrets in the Flutter `.env` file.
+
 ## Supabase
 
 See `SUPABASE_SETUP.md` and `supabase_schema.sql` (auth + future jobs/memory tables).
