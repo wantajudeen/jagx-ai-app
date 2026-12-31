@@ -338,7 +338,41 @@ class _ChatScreenState extends State<ChatScreen>
           _toast('This contact number cannot be used for WhatsApp.');
           return;
         }
-        uri = Uri.https('wa.me', '/$digits');
+        final messageController = TextEditingController();
+        final message = await showDialog<String>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: Jx.card,
+            title: Text('Message $name on WhatsApp',
+                style: const TextStyle(color: Jx.text)),
+            content: TextField(
+              controller: messageController,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 5,
+              style: const TextStyle(color: Jx.text),
+              decoration: const InputDecoration(
+                hintText: 'Write your message…',
+                hintStyle: TextStyle(color: Jx.muted),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(
+                  dialogContext, messageController.text.trim(),
+                ),
+                child: const Text('Continue'),
+              ),
+            ],
+          ),
+        );
+        messageController.dispose();
+        if (message == null) return;
+        uri = Uri.https('wa.me', '/$digits', {'text': message});
       }
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
