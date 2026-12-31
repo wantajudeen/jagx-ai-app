@@ -95,9 +95,28 @@ class _BotScreenState extends State<BotScreen> {
       if (t.result != null && t.result!.isNotEmpty) _result = t.result;
     });
     await _reloadTasks();
-    if (t.status == 'done' || t.status == 'failed') {
+    if (t.status == 'done' || t.status == 'failed' || t.status == 'cancelled' || t.status == 'unavailable') {
       _poll?.cancel();
       if (mounted) setState(() => _running = false);
+    }
+  }
+
+  Future<void> _controlTask(BotTask task, String action) async {
+    final updated = await BotTaskStore.control(task.id, action);
+    if (updated == null) {
+      _log('Could not $action this task. Refresh and try again.');
+      return;
+    }
+    await BotTaskStore.update(updated);
+    await _reloadTasks();
+    if (action == 'cancel') {
+      _poll?.cancel();
+      if (mounted) setState(() => _running = false);
+    } else if (action == 'resume' && mounted) {
+      setState(() => _running = true);
+      _poll?.cancel();
+      _poll = Timer.periodic(const Duration(seconds: 4), (_) => _pollJob(task.id));
+      await _pollJob(task.id);
     }
   }
 
@@ -280,15 +299,39 @@ class _BotScreenState extends State<BotScreen> {
                             style: const TextStyle(
                                 color: Jx.dim, fontSize: 11),
                           ),
-                          trailing: Icon(
-                            t.status == 'done'
-                                ? Icons.check_circle_outline
-                                : t.status == 'running'
-                                    ? Icons.hourglass_top
-                                    : Icons.schedule,
-                            color: Jx.dim,
-                            size: 18,
-                          ),
+                          trailing: t.serverSide &&
+                                  (t.status == 'queued' ||
+                                      t.status == 'running' ||
+                                      t.status == 'paused')
+                              ? PopupMenuButton<String>(
+                                  icon: const Icon(Icons.more_vert,
+                                      color: Jx.dim),
+                                  onSelected: (action) =>
+                                      _controlTask(t, action),
+                                  itemBuilder: (_) => [
+                                    if (t.status == 'running')
+                                      const PopupMenuItem(
+                                          value: 'pause', child: Text('Pause')),
+                                    if (t.status == 'paused')
+                                      const PopupMenuItem(
+                                          value: 'resume', child: Text('Resume')),
+                                    const PopupMenuItem(
+                                        value: 'cancel', child: Text('Cancel')),
+                                  ],
+                                )
+                              : Icon(
+                                  t.status == 'done'
+                                      ? Icons.check_circle_outline
+                                      : t.status == 'running'
+                                          ? Icons.hourglass_top
+                                          : t.status == 'failed' ||
+                                                  t.status == 'cancelled' ||
+                                                  t.status == 'unavailable'
+                                              ? Icons.error_outline
+                                              : Icons.schedule,
+                                  color: Jx.dim,
+                                  size: 18,
+                                ),
                         ),
                       ),
                 ],
