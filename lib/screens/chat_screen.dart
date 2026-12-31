@@ -132,6 +132,7 @@ class _ChatScreenState extends State<ChatScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _inputFocus.dispose();
     _scroll.dispose();
