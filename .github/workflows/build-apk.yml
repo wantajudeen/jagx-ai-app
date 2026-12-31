@@ -121,7 +121,7 @@ jobs:
               raise SystemExit("Generated MainActivity.kt was not found")
           activity = files[0]
           original = activity.read_text(encoding="utf-8")
-          match = re.search(r"^package\\s+([\\w.]+)", original, re.M)
+          match = re.search(r"^package\s+([\w.]+)", original, re.M)
           if not match:
               raise SystemExit("Could not determine MainActivity package")
           package = match.group(1)
