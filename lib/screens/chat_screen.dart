@@ -224,7 +224,7 @@ class _ChatScreenState extends State<ChatScreen>
           width: double.maxFinite,
           child: ListView.separated(
             shrinkWrap: true,
-            itemCount: rows.length.clamp(0, 30),
+            itemCount: rows.length > 30 ? 30 : rows.length,
             separatorBuilder: (_, __) =>
                 const Divider(color: Jx.border, height: 18),
             itemBuilder: (context, index) {
