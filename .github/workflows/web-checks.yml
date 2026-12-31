@@ -23,6 +23,7 @@ jobs:
         run: |
           node --check app.js
           node --check core.js
+          node --check runtime-config.js
           node --check features.js
           node --check botfix.js
       - name: Ensure browser code has no bundled permanent JagX key
