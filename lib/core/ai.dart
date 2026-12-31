@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'agents.dart';
+import 'auth.dart';
 import 'connectors_store.dart';
 import 'env.dart';
 
@@ -163,7 +165,7 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
       if (orFirst != null) return cleanOutput(orFirst);
     }
 
-    final jagx = await _jagxChat(messages: enriched);
+    final jagx = await _jagxChat(messages: enriched, modelId: modelId);
     if (jagx != null && jagx.trim().isNotEmpty) return cleanOutput(jagx);
 
     // If tools returned data but model failed, still show tool result
@@ -276,6 +278,7 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
 
   static Future<String?> _jagxChat({
     required List<Map<String, String>> messages,
+    required String modelId,
   }) async {
     final lastUser = messages.reversed.firstWhere(
       (m) => m['role'] == 'user',
@@ -292,21 +295,36 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
         history.add({'role': role!, 'content': content});
       }
     }
+    // The current prompt is sent in the message field separately.
     if (history.isNotEmpty && history.last['role'] == 'user') {
       history.removeLast();
     }
 
-    // The backend public-chat endpoint streams Server-Sent Events, not JSON.
-    // Parse the stream explicitly; decoding it as a JSON map caused blank replies.
+    // Signed-in users use the authenticated V2 endpoint. V2 verifies the
+    // Supabase access token server-side and owns private conversations/memory.
+    // Signed-out sessions retain access to the rate-limited public endpoint.
+    final accessToken = Auth.session?.accessToken;
+    final signedIn = accessToken != null && accessToken.isNotEmpty;
+    final prefs = await SharedPreferences.getInstance();
+    final userId = Auth.user?.id;
+    final conversationKey = signedIn && userId != null
+        ? 'jx_v2_conversation_$userId'
+        : null;
+    final conversationId = conversationKey == null
+        ? null
+        : prefs.getString(conversationKey);
+
     final headers = <String, dynamic>{
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
+      if (signedIn) 'Authorization': 'Bearer $accessToken',
     };
+    final endpoint = signedIn ? '/api/chat' : '/api/public-chat';
 
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final res = await _dio.post(
-          '$_base/public-chat',
+          '$_base$endpoint',
           options: Options(
             headers: headers,
             responseType: ResponseType.plain,
@@ -315,6 +333,9 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
           data: {
             'message': text,
             if (history.isNotEmpty) 'history': history,
+            if (signedIn && conversationId != null)
+              'conversation_id': conversationId,
+            'mode': modelId == 'forge' ? 'council' : 'loop',
           },
         );
 
@@ -327,14 +348,21 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
               detail = (decoded['detail'] ?? decoded['message'] ?? detail).toString();
             }
           } catch (_) {
-            if (raw.trim().isNotEmpty) detail = raw.trim().substring(0, raw.trim().length > 300 ? 300 : raw.trim().length);
+            if (raw.trim().isNotEmpty) {
+              final value = raw.trim();
+              detail = value.substring(0, value.length > 300 ? 300 : value.length);
+            }
+          }
+          if (res.statusCode == 401 && signedIn) {
+            if (conversationKey != null) await prefs.remove(conversationKey);
+            return 'Your JagX session could not be verified by JagX AI V2. Sign out and sign in again. Details: $detail';
           }
           return 'JagX AI request failed (HTTP ${res.statusCode}): $detail';
         }
 
         final answer = StringBuffer();
         String? streamError;
-        for (final line in raw.split(RegExp(r'\r?\n'))) {
+        for (final line in raw.split(RegExp(r'\\r?\\n'))) {
           if (!line.startsWith('data:')) continue;
           final eventText = line.substring(5).trim();
           if (eventText.isEmpty || eventText == '[DONE]') continue;
@@ -342,10 +370,16 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
             final event = jsonDecode(eventText);
             if (event is! Map) continue;
             final kind = (event['type'] ?? event['event'] ?? '').toString();
-            if (kind == 'token') {
+            if (kind == 'conversation' && signedIn && conversationKey != null) {
+              final newId = event['conversation_id']?.toString();
+              if (newId != null && newId.isNotEmpty) {
+                await prefs.setString(conversationKey, newId);
+              }
+            } else if (kind == 'token') {
               answer.write(event['text'] ?? event['token'] ?? '');
             } else if (kind == 'answer') {
-              final finalText = (event['text'] ?? event['response'] ?? '').toString();
+              final finalText =
+                  (event['text'] ?? event['response'] ?? '').toString();
               if (finalText.trim().isNotEmpty) {
                 answer
                   ..clear()
