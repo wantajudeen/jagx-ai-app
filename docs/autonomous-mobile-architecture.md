@@ -44,3 +44,31 @@ JagX AI is a general-purpose assistant, not a disability-specific accessibility 
 ## NVIDIA NIM / Nemotron
 
 V2 already has NVIDIA provider slots. Keep the NVIDIA API key on the V2 server only. The mobile app must never contain it. Hosted NVIDIA endpoints are optional and subject to per-model availability, rate limits and terms; local Ollama/llama.cpp remains a separate path for users who want to run models locally.
+
+
+## Background execution decision (approved)
+
+The product requirement is confirmed: users want tasks to continue after leaving JagX AI. Implement this as two distinct execution modes, never as one misleading "always-on" promise.
+
+### A. Cloud jobs (long-running AI work)
+- Planning, research, code generation, media processing and connector workflows run on JagX AI V2, not inside the Flutter screen.
+- Persist each job and each step in durable storage; a process restart must not erase it.
+- Bind ownership to the authenticated Supabase/V2 identity. Do not trust a client-generated `user_id` as authentication.
+- Provide authenticated create, list, detail, pause, resume and cancel operations. Enforce ownership on every operation.
+- The app may close; the server continues independently. On reopen, the app restores jobs and subscribes/polls for status.
+- Use push notifications for meaningful transitions (started, needs approval, completed, failed), not constant noisy progress updates.
+- A cloud job must never claim it can operate the user's phone while the phone app is closed.
+
+### B. On-device actions (phone capabilities)
+- Use Android foreground service only for user-visible, ongoing work that qualifies under Android's current foreground-service types and policies. Show a persistent notification with task name and Stop action.
+- Use WorkManager for deferrable, retryable work (such as syncing task status); periodic work is not an instant or continuous execution guarantee.
+- If a task needs another app's UI, the app must open that app or present an Android Sharesheet/deep link. JagX cannot silently manipulate arbitrary third-party app screens while closed.
+- Ask for explicit confirmation immediately before sending, publishing, calling, deleting, or sharing. Keep approval state server-side and expire stale approvals.
+- Stop/cancel must be available both in the notification and inside JagX AI. If the OS kills a task, show it as interrupted and offer a safe retry.
+
+### Current implementation status
+- The Bot screen already attempts to submit goals to a `/jobs` server endpoint and can reload server job records.
+- The current V2 `server/app/api.py` source does not expose a `/jobs` route. Therefore, the cloud queue must be implemented and tested in V2 before this can be described as production-ready.
+- The Flutter project currently generates its Android platform folder inside the APK workflow; there is no checked-in native Android manifest or Kotlin host yet. Add the native foreground-service bridge only after the Android scaffold is committed and tested.
+- The Bot screen no longer silently falls back to an in-process multi-agent run when the server queue is unavailable. A foreground-only run would stop when the app is closed and would contradict the user's background-execution requirement.
+- Do not display a successful background-task status until the server acknowledges a durable job record.
