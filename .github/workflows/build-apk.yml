@@ -458,8 +458,24 @@ jobs:
                   root_gradle.write_text(gradle_text + '\\n' + override, encoding='utf-8')
                   print('Applied API 36 compileSdk override to Android plugin subprojects')
 
-          # Flutter plugins can declare their own compileSdk (file_picker currently resolves to 34).
-          # Patch only the build-time Pub cache; no dependency source is committed to the app.
+          # Some Flutter plugins (notably file_picker) inherit Flutter's compileSdkVersion
+          # and do not contain a literal "34" to replace. Apply a Gradle init hook after
+          # every Android project has been evaluated, before release tasks execute.
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/jagx-compile-sdk.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              allprojects { project ->
+                  def androidExt = project.extensions.findByName("android")
+                  if (androidExt != null) {
+                      androidExt.compileSdkVersion(36)
+                      println("JAGX_COMPILE_SDK: ${project.path} -> 36")
+                  }
+              }
+          }
+          GRADLE
+          echo "Installed global Gradle compileSdk override for all Android modules."
+          # Patch explicit numeric declarations in cached plugin build files as an
+          # additional safeguard; variable-based declarations are handled by init hook.
           import os
           pub_cache = Path(os.environ.get('PUB_CACHE', str(Path.home() / '.pub-cache')))
           hosted = pub_cache / 'hosted' / 'pub.dev'
@@ -470,14 +486,13 @@ jobs:
                       plugin_text = gradle_file.read_text(encoding='utf-8')
                   except (OSError, UnicodeDecodeError):
                       continue
-                  changed = plugin_text
-                  changed = re.sub(r'compileSdkVersion\\s+34\\b', 'compileSdkVersion 36', changed)
+                  changed = re.sub(r'compileSdkVersion\\s+34\\b', 'compileSdkVersion 36', plugin_text)
                   changed = re.sub(r'compileSdk\\s*=\\s*34\\b', 'compileSdk = 36', changed)
                   changed = re.sub(r'compileSdk\\s+34\\b', 'compileSdk 36', changed)
                   if changed != plugin_text:
                       gradle_file.write_text(changed, encoding='utf-8')
                       patched_plugins.append(str(gradle_file))
-          print('Patched plugin Gradle compileSdk declarations:', len(patched_plugins))
+          print('Patched explicit plugin Gradle compileSdk declarations:', len(patched_plugins))
           for plugin_path in patched_plugins:
               print(plugin_path)
 
