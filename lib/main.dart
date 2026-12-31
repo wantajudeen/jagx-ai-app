@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/env.dart';
+import 'core/auth.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,14 +24,21 @@ Future<void> main() async {
   } catch (_) {}
 
   if (Env.hasSupabase) {
-    await Supabase.initialize(
-      url: Env.supabaseUrl,
-      anonKey: Env.supabaseAnonKey,
-      authOptions: const FlutterAuthClientOptions(
-        authFlowType: AuthFlowType.pkce,
-      ),
-    );
+    try {
+      await Supabase.initialize(
+        url: Env.supabaseUrl,
+        anonKey: Env.supabaseAnonKey,
+        authOptions: const FlutterAuthClientOptions(
+          authFlowType: AuthFlowType.pkce,
+        ),
+      );
+      Auth.markInitialized();
+    } catch (error, stackTrace) {
+      debugPrint('JagX Supabase initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
+  // A backend/auth outage must not prevent the app shell from opening.
   runApp(const ProviderScope(child: JagxApp()));
 }
