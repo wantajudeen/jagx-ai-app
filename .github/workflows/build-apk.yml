@@ -440,26 +440,9 @@ jobs:
               man.write_text(t, encoding='utf-8')
               print('foreground task permissions/service configured')
 
-          # Force Android app and plugin modules to compile against API 36.
-          # Use a Gradle init script written by Python because this step is a Python heredoc.
-          from pathlib import Path
+          # Patch Android app and cached plugin SDK declarations before Gradle configures modules.
+          # Avoid a projectsEvaluated init hook: AGP may already have read compileSdk by then.
           import os
-          init_dir = Path.home() / ".gradle" / "init.d"
-          init_dir.mkdir(parents=True, exist_ok=True)
-          init_script = """gradle.projectsEvaluated {
-              allprojects { project ->
-                  def androidExt = project.extensions.findByName("android")
-                  if (androidExt != null) {
-                      androidExt.compileSdkVersion(36)
-                      println("JAGX_COMPILE_SDK: ${project.path} -> 36")
-                  }
-              }
-          }
-          """
-          (init_dir / "jagx-compile-sdk.gradle").write_text(init_script, encoding="utf-8")
-          print("Installed Gradle compileSdk 36 override.")
-
-          # Also patch explicit numeric SDK declarations in cached plugins.
           pub_cache = Path(os.environ.get("PUB_CACHE", str(Path.home() / ".pub-cache")))
           hosted = pub_cache / "hosted" / "pub.dev"
           patched_plugins = []
@@ -469,9 +452,9 @@ jobs:
                       plugin_text = gradle_file.read_text(encoding="utf-8")
                   except (OSError, UnicodeDecodeError):
                       continue
-                  changed = re.sub(r"compileSdkVersion\\s+34\\b", "compileSdkVersion 36", plugin_text)
-                  changed = re.sub(r"compileSdk\\s*=\\s*34\\b", "compileSdk = 36", changed)
-                  changed = re.sub(r"compileSdk\\s+34\\b", "compileSdk 36", changed)
+                  changed = re.sub(r"compileSdkVersion\\s+3[4-6]\\b", "compileSdkVersion 36", plugin_text)
+                  changed = re.sub(r"compileSdk\\s*=\\s*3[4-6]\\b", "compileSdk = 36", changed)
+                  changed = re.sub(r"compileSdk\\s+3[4-6]\\b", "compileSdk 36", changed)
                   if changed != plugin_text:
                       gradle_file.write_text(changed, encoding="utf-8")
                       patched_plugins.append(str(gradle_file))
