@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import 'auth.dart';
 import 'env.dart';
 
 class BotTask {
@@ -16,6 +17,7 @@ class BotTask {
     this.previewHtml,
     this.createdAt,
     this.serverSide = false,
+    this.conversationId,
   });
 
   final String id;
@@ -26,6 +28,7 @@ class BotTask {
   String? previewHtml;
   final DateTime? createdAt;
   final bool serverSide;
+  final String? conversationId;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -36,6 +39,7 @@ class BotTask {
         'previewHtml': previewHtml,
         'createdAt': (createdAt ?? DateTime.now()).toIso8601String(),
         'serverSide': serverSide,
+        'conversationId': conversationId,
       };
 
   static BotTask fromJson(Map<String, dynamic> j) => BotTask(
@@ -48,17 +52,38 @@ class BotTask {
         createdAt: DateTime.tryParse(
             j['created_at'] as String? ?? j['createdAt'] as String? ?? ''),
         serverSide: j['serverSide'] == true,
+        conversationId: j['conversation_id']?.toString() ??
+            j['conversationId']?.toString(),
       );
 
-  static BotTask fromServer(Map<String, dynamic> j) => BotTask(
-        id: j['id']?.toString() ?? const Uuid().v4(),
-        goal: j['goal']?.toString() ?? '',
-        status: j['status']?.toString() ?? 'queued',
-        logs: (j['logs'] as List?)?.map((e) => e.toString()).toList() ?? [],
-        result: j['result']?.toString(),
-        createdAt: DateTime.tryParse(j['created_at']?.toString() ?? ''),
-        serverSide: true,
-      );
+  static BotTask fromServer(Map<String, dynamic> j) {
+    final progress = j['progress'] is Map
+        ? Map<String, dynamic>.from(j['progress'] as Map)
+        : <String, dynamic>{};
+    final stage = progress['stage']?.toString();
+    final event = progress['event']?.toString();
+    return BotTask(
+      id: j['id']?.toString() ?? const Uuid().v4(),
+      goal: progress['title']?.toString() ??
+          j['title']?.toString() ??
+          'JagX background task',
+      status: j['status']?.toString() ?? 'queued',
+      logs: [
+        if (stage != null && stage.isNotEmpty) 'Stage: $stage',
+        if (event != null && event.isNotEmpty) 'Latest event: $event',
+      ],
+      result: j['result']?.toString(),
+      createdAt: j['created_at'] is num
+          ? DateTime.fromMillisecondsSinceEpoch(
+              (j['created_at'] as num * 1000).round(),
+              isUtc: true,
+            )
+          : DateTime.tryParse(j['created_at']?.toString() ?? ''),
+      serverSide: true,
+      conversationId: j['conversation_id']?.toString() ??
+          progress['conversation_id']?.toString(),
+    );
+  }
 }
 
 class BotTaskStore {
@@ -71,24 +96,16 @@ class BotTaskStore {
   static String get _base {
     final b = Env.jagxApiBase.isEmpty
         ? 'https://jagx-ai-v2.onrender.com'
-        : Env.jagxApiBase.replaceAll(RegExp(r'/+\$'), '');
+        : Env.jagxApiBase.replaceAll(RegExp(r'/+$'), '');
     return b;
-  }
-
-  static Future<String> userId() async {
-    final p = await SharedPreferences.getInstance();
-    var id = p.getString('jx_user_id');
-    if (id == null || id.isEmpty) {
-      id = 'u_${const Uuid().v4().substring(0, 8)}';
-      await p.setString('jx_user_id', id);
-    }
-    return id;
   }
 
   static Map<String, dynamic> _headers() {
     final headers = <String, dynamic>{'Content-Type': 'application/json'};
-    final key = Env.jagxApiKey.trim();
-    if (key.isNotEmpty) headers['x-api-key'] = key;
+    final token = Auth.session?.accessToken;
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
     return headers;
   }
 
@@ -108,83 +125,76 @@ class BotTaskStore {
 
   static Future<void> save(List<BotTask> tasks) async {
     final p = await SharedPreferences.getInstance();
-    await p.setString(
-        _key, jsonEncode(tasks.map((t) => t.toJson()).toList()));
+    await p.setString(_key, jsonEncode(tasks.map((t) => t.toJson()).toList()));
   }
 
-  /// Prefer server queue so work continues after the app is closed.
+  /// Submit to the authenticated server queue; the server owns the job identity.
   static Future<BotTask> enqueue(String goal) async {
-    final uid = await userId();
     try {
       final res = await _dio.post(
-        '$_base/jobs',
+        '$_base/api/jobs',
         options: Options(
           headers: _headers(),
           validateStatus: (s) => s != null && s < 500,
         ),
-        data: {'goal': goal, 'user_id': uid},
+        data: {'message': goal, 'mode': 'loop'},
       );
-      if (res.statusCode == 200 && res.data is Map) {
-        final data = res.data as Map;
-        if (data['ok'] == true && data['job'] is Map) {
-          final t =
-              BotTask.fromServer(Map<String, dynamic>.from(data['job'] as Map));
-          final local = await allLocal();
-          local.insert(0, t);
-          await save(local);
-          return t;
-        }
+      if (res.statusCode == 200 && res.data is Map &&
+          (res.data as Map)['job'] is Map) {
+        final task = BotTask.fromServer(
+            Map<String, dynamic>.from((res.data as Map)['job'] as Map));
+        final local = await allLocal();
+        local.removeWhere((item) => item.id == task.id);
+        local.insert(0, task);
+        await save(local);
+        return task;
       }
     } catch (_) {}
 
     final tasks = await allLocal();
-    final t = BotTask(
+    final task = BotTask(
       id: const Uuid().v4(),
       goal: goal,
-      status: 'queued',
-      logs: ['Queued on device (server offline)'],
+      status: 'unavailable',
+      logs: ['JagX background job service is unavailable or sign-in is required.'],
       createdAt: DateTime.now(),
     );
-    tasks.insert(0, t);
+    tasks.insert(0, task);
     await save(tasks);
-    return t;
+    return task;
   }
 
   static Future<BotTask?> refreshFromServer(String id) async {
     try {
       final res = await _dio.get(
-        '$_base/jobs/$id',
+        '$_base/api/jobs/$id',
         options: Options(
           headers: _headers(),
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      if (res.statusCode == 200 && res.data is Map) {
-        final data = res.data as Map;
-        if (data['ok'] == true && data['job'] is Map) {
-          final t =
-              BotTask.fromServer(Map<String, dynamic>.from(data['job'] as Map));
-          final local = await allLocal();
-          final i = local.indexWhere((x) => x.id == t.id);
-          if (i >= 0) {
-            local[i] = t;
-          } else {
-            local.insert(0, t);
-          }
-          await save(local);
-          return t;
+      if (res.statusCode == 200 && res.data is Map &&
+          (res.data as Map)['job'] is Map) {
+        final task = BotTask.fromServer(
+            Map<String, dynamic>.from((res.data as Map)['job'] as Map));
+        final local = await allLocal();
+        final i = local.indexWhere((x) => x.id == task.id);
+        if (i >= 0) {
+          local[i] = task;
+        } else {
+          local.insert(0, task);
         }
+        await save(local);
+        return task;
       }
     } catch (_) {}
     return null;
   }
 
   static Future<List<BotTask>> all() async {
-    final uid = await userId();
     try {
       final res = await _dio.get(
-        '$_base/jobs',
-        queryParameters: {'user_id': uid, 'limit': 40},
+        '$_base/api/jobs',
         options: Options(
           headers: _headers(),
           validateStatus: (s) => s != null && s < 500,
@@ -192,7 +202,7 @@ class BotTaskStore {
       );
       if (res.statusCode == 200 && res.data is Map) {
         final list = (res.data as Map)['jobs'];
-        if (list is List && list.isNotEmpty) {
+        if (list is List) {
           final remote = list
               .whereType<Map>()
               .map((e) => BotTask.fromServer(Map<String, dynamic>.from(e)))
@@ -205,13 +215,32 @@ class BotTaskStore {
     return allLocal();
   }
 
-  static Future<void> update(BotTask t) async {
+  static Future<BotTask?> control(String id, String action) async {
+    try {
+      final res = await _dio.post(
+        '$_base/api/jobs/$id/control',
+        options: Options(
+          headers: _headers(),
+          validateStatus: (s) => s != null && s < 500,
+        ),
+        data: {'action': action},
+      );
+      if (res.statusCode == 200 && res.data is Map &&
+          (res.data as Map)['job'] is Map) {
+        return BotTask.fromServer(
+            Map<String, dynamic>.from((res.data as Map)['job'] as Map));
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> update(BotTask task) async {
     final tasks = await allLocal();
-    final i = tasks.indexWhere((x) => x.id == t.id);
+    final i = tasks.indexWhere((x) => x.id == task.id);
     if (i >= 0) {
-      tasks[i] = t;
+      tasks[i] = task;
     } else {
-      tasks.insert(0, t);
+      tasks.insert(0, task);
     }
     await save(tasks);
   }
