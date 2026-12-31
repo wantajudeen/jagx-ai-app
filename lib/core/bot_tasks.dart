@@ -75,7 +75,7 @@ class BotTask {
       result: j['result']?.toString(),
       createdAt: j['created_at'] is num
           ? DateTime.fromMillisecondsSinceEpoch(
-              (j['created_at'] as num * 1000).round(),
+              ((j['created_at'] as num) * 1000).round(),
               isUtc: true,
             )
           : DateTime.tryParse(j['created_at']?.toString() ?? ''),
