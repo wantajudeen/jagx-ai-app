@@ -62,6 +62,7 @@ class BotTask {
         : <String, dynamic>{};
     final stage = progress['stage']?.toString();
     final event = progress['event']?.toString();
+    final error = j['error']?.toString();
     return BotTask(
       id: j['id']?.toString() ?? const Uuid().v4(),
       goal: progress['title']?.toString() ??
@@ -71,6 +72,7 @@ class BotTask {
       logs: [
         if (stage != null && stage.isNotEmpty) 'Stage: $stage',
         if (event != null && event.isNotEmpty) 'Latest event: $event',
+        if (error != null && error.isNotEmpty) error,
       ],
       result: j['result']?.toString(),
       createdAt: j['created_at'] is num
