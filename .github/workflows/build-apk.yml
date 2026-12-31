@@ -137,12 +137,65 @@ jobs:
 
           class MainActivity : FlutterActivity() {{
               private val channelName = "com.jagx.jagxai/device_apps"
+              private var pendingSharedContent: Map<String, String>? = null
+
+              override fun onCreate(savedInstanceState: android.os.Bundle?) {{
+                  super.onCreate(savedInstanceState)
+                  captureSharedIntent(intent)
+              }}
+
+              override fun onNewIntent(intent: Intent) {{
+                  super.onNewIntent(intent)
+                  setIntent(intent)
+                  captureSharedIntent(intent)
+              }}
+
+              private fun captureSharedIntent(incoming: Intent?) {{
+                  if (incoming == null) return
+                  try {{
+                      val action = incoming.action.orEmpty()
+                      val mime = incoming.type.orEmpty()
+                      val text = when (action) {{
+                          Intent.ACTION_SEND -> incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+                          Intent.ACTION_VIEW -> incoming.data?.toString().orEmpty()
+                          else -> ""
+                      }}
+                      val subject = incoming.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+                      val stream = if (action == Intent.ACTION_SEND) incoming.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) else null
+                      var fileText = ""
+                      var fileName = ""
+                      if (stream != null) {{
+                          fileName = stream.lastPathSegment?.substringAfterLast('/') ?: "shared-file"
+                          if (mime.startsWith("text/") || mime == "application/json") {{
+                              contentResolver.openInputStream(stream)?.bufferedReader()?.use {{ reader ->
+                                  fileText = reader.readText().take(16000)
+                              }}
+                          }}
+                      }}
+                      if (text.isNotBlank() || subject.isNotBlank() || fileText.isNotBlank() || stream != null) {{
+                          pendingSharedContent = mapOf(
+                              "text" to text.take(12000),
+                              "subject" to subject.take(500),
+                              "mimeType" to mime,
+                              "fileName" to fileName,
+                              "fileText" to fileText
+                          )
+                      }}
+                  }} catch (_: Exception) {{
+                      pendingSharedContent = null
+                  }}
+              }}
 
               override fun configureFlutterEngine(flutterEngine: FlutterEngine) {{
                   super.configureFlutterEngine(flutterEngine)
                   MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
                       .setMethodCallHandler {{ call, result ->
                           when (call.method) {{
+                              "takeSharedContent" -> {{
+                                  val shared = pendingSharedContent
+                                  pendingSharedContent = null
+                                  result.success(shared)
+                              }}
                               "listApps" -> {{
                                   try {{
                                       val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -367,6 +420,11 @@ jobs:
                                       '</service>')
               if 'JagxNotificationListenerService' not in t:
                   t = t.replace('</application>', '    ' + notification_listener + chr(10) + '</application>')
+              share_filter = ('<intent-filter><action android:name="android.intent.action.SEND" />'
+                              '<category android:name="android.intent.category.DEFAULT" />'
+                              '<data android:mimeType="text/plain" /></intent-filter>')
+              if 'android.intent.action.SEND' not in t:
+                  t = t.replace('</activity>', '    ' + share_filter + chr(10) + '</activity>', 1)
               service = ('<service android:name="com.pravera.flutter_foreground_task.service.ForegroundService" '
                          'android:foregroundServiceType="dataSync" android:exported="false" />')
               if 'com.pravera.flutter_foreground_task.service.ForegroundService' not in t:
