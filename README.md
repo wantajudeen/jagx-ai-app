@@ -35,7 +35,7 @@ Branding: **JagX by JRILICENSE** · Terms · Privacy.
 
 ## Backend features
 
-`/chat` · `/news` · `/geo` · `/weather` · `/mcp/*` · `/jobs` · `/vault` · `/code/*` · `/memory` · `/sandbox/*` · `/ready`
+`/chat` · `/news` · `/geo` · `/weather` · `/mcp/*` · `/vault` · `/code/*` · `/memory` · `/sandbox/*` · `/ready`
 
 ## Run JagX AI locally with V2
 
@@ -84,6 +84,12 @@ flutter run
 ```
 
 Signed-in mobile users are authenticated by V2 through their Supabase access token and use the private `/api/chat` route. Signed-out chat uses V2's rate-limited `/api/public-chat` route. The Flutter client stores the V2 conversation ID locally for the signed-in account. Never put server API keys or signing secrets in the Flutter `.env` file.
+
+
+
+### Background task status
+
+The mobile Bot screen is designed for server-backed jobs that continue after the app closes. The Flutter client currently attempts to use a `/jobs` API, but the current V2 `server/app/api.py` does not yet expose that route. The queue, durable storage, per-user authorization, pause/resume/cancel controls and push updates must be implemented and tested in V2 before background Bot jobs are considered available. The app deliberately does not silently run a foreground-only substitute when the server queue is unavailable.
 
 ## Supabase
 
