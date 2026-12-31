@@ -67,8 +67,12 @@ The product requirement is confirmed: users want tasks to continue after leaving
 - Stop/cancel must be available both in the notification and inside JagX AI. If the OS kills a task, show it as interrupted and offer a safe retry.
 
 ### Current implementation status
-- The Bot screen already attempts to submit goals to a `/jobs` server endpoint and can reload server job records.
-- The current V2 `server/app/api.py` source does not expose a `/jobs` route. Therefore, the cloud queue must be implemented and tested in V2 before this can be described as production-ready.
-- The Flutter project currently generates its Android platform folder inside the APK workflow; there is no checked-in native Android manifest or Kotlin host yet. Add the native foreground-service bridge only after the Android scaffold is committed and tested.
-- The Bot screen no longer silently falls back to an in-process multi-agent run when the server queue is unavailable. A foreground-only run would stop when the app is closed and would contradict the user's background-execution requirement.
+- JagX AI V2 now exposes authenticated `/api/jobs` create/list/detail/control endpoints and persists jobs in the configured database. The single-process worker executes queued jobs and records progress/result.
+- The Flutter Bot client now uses the signed-in Supabase access token, the correct `/api/jobs` routes and server request/response shapes; it has Pause, Resume and Cancel controls.
+- The Bot screen no longer silently falls back to an in-process multi-agent run when the server queue is unavailable. It reports that the background service is unavailable instead.
+- Backend unit/e2e CI has passed for the current job implementation; the latest end-to-end job-specific test run is still being checked before deployment.
+- Production durability requires `JAGX_DATABASE_URL` to point to persistent PostgreSQL. Ephemeral SQLite storage is not sufficient for jobs that must survive host replacement.
+- The worker is currently single-process/single-instance. Horizontal scaling requires a shared queue/lease and dedicated worker deployment.
+- Pause/cancel take effect between agent events; they cannot interrupt an LLM provider request already in flight.
+- The Flutter project currently generates its Android platform folder inside the APK workflow; there is no checked-in native Android manifest or Kotlin host yet. The persistent Android notification/foreground-service bridge remains a separate implementation step.
 - Do not display a successful background-task status until the server acknowledges a durable job record.
