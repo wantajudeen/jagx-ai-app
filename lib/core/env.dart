@@ -3,7 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 class Env {
   /// Never embed server or provider credentials in a mobile application.
   /// Authenticated integrations must be performed by JagX backend services.
-  static const _defaultBase = 'https://jagx-ai-v2.onrender.com';
+  static const _defaultBase = 'https://jagx-ai-v2-api-git-main-jagxs-projects.vercel.app';
   static String get jagxApiKey => '';
   static String get openRouterKey => '';
 
