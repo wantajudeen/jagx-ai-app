@@ -20,11 +20,21 @@ class DeviceContacts {
     );
     final needle = query.trim().toLowerCase();
     if (needle.isEmpty) return const [];
-    return contacts.where((contact) {
+    final matches = contacts.where((contact) {
       final name = contact.displayName.toLowerCase();
       final numbers = contact.phones.map((phone) => phone.number.toLowerCase());
       return name.contains(needle) || numbers.any((number) => number.contains(needle));
-    }).take(20).map((contact) {
+    }).toList();
+
+    // Put exact and prefix name matches first, while keeping lookup on-device.
+    matches.sort((a, b) {
+      final aName = a.displayName.toLowerCase();
+      final bName = b.displayName.toLowerCase();
+      int rank(String name) => name == needle ? 0 : (name.startsWith(needle) ? 1 : 2);
+      return rank(aName).compareTo(rank(bName));
+    });
+
+    return matches.take(20).map((contact) {
       return <String, String>{
         'name': contact.displayName,
         'phones': contact.phones.map((phone) => phone.number).join(', '),
