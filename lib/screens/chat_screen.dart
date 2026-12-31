@@ -165,6 +165,7 @@ class _ChatScreenState extends State<ChatScreen>
     );
   }
 
+  // Local contacts are only read after Android permission is granted.
   Future<void> _searchDeviceContacts(String query) async {
     final allowed = await DeviceContacts.requestAccess();
     if (!mounted) return;
