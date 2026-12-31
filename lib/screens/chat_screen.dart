@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/ai.dart';
 import '../core/auth.dart';
@@ -242,6 +243,39 @@ class _ChatScreenState extends State<ChatScreen>
                     style: const TextStyle(color: Jx.text)),
                 subtitle: Text(details.isEmpty ? 'No phone or email saved' : details,
                     style: const TextStyle(color: Jx.muted)),
+                trailing: (contact['phones'] ?? '').trim().isEmpty
+                    ? null
+                    : const Icon(Icons.chevron_right, color: Jx.muted),
+                onTap: (contact['phones'] ?? '').trim().isEmpty
+                    ? null
+                    : () async {
+                        final raw = contact['phones'] ?? '';
+                        final numbers = raw.split(',').map((n) => n.trim())
+                            .where((n) => n.isNotEmpty).toList();
+                        if (numbers.length == 1) {
+                          Navigator.pop(dialogContext);
+                          await _showContactActions(contact['name'] ?? 'Contact', numbers.first);
+                        } else {
+                          final selected = await showDialog<String>(
+                            context: dialogContext,
+                            builder: (numberContext) => AlertDialog(
+                              backgroundColor: Jx.card,
+                              title: Text('Choose a number', style: const TextStyle(color: Jx.text)),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: numbers.map((number) => ListTile(
+                                  title: Text(number, style: const TextStyle(color: Jx.text)),
+                                  onTap: () => Navigator.pop(numberContext, number),
+                                )).toList(),
+                              ),
+                            ),
+                          );
+                          if (selected != null && mounted) {
+                            Navigator.pop(dialogContext);
+                            await _showContactActions(contact['name'] ?? 'Contact', selected);
+                          }
+                        }
+                      },
               );
             },
           ),
@@ -254,6 +288,65 @@ class _ChatScreenState extends State<ChatScreen>
         ],
       ),
     );
+  }
+
+  Future<void> _showContactActions(String name, String number) async {
+    if (!mounted) return;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Jx.card,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(name, style: const TextStyle(color: Jx.text, fontWeight: FontWeight.w600)),
+              subtitle: Text(number, style: const TextStyle(color: Jx.muted)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.call_outlined, color: Jx.text),
+              title: const Text('Call', style: TextStyle(color: Jx.text)),
+              subtitle: const Text('Open your phone app; you confirm the call.', style: TextStyle(color: Jx.muted)),
+              onTap: () => Navigator.pop(sheetContext, 'call'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.sms_outlined, color: Jx.text),
+              title: const Text('Text message', style: TextStyle(color: Jx.text)),
+              subtitle: const Text('Open an SMS draft; nothing is sent automatically.', style: TextStyle(color: Jx.muted)),
+              onTap: () => Navigator.pop(sheetContext, 'sms'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.chat_outlined, color: Jx.text),
+              title: const Text('WhatsApp', style: TextStyle(color: Jx.text)),
+              subtitle: const Text('Open a WhatsApp chat if installed and supported.', style: TextStyle(color: Jx.muted)),
+              onTap: () => Navigator.pop(sheetContext, 'whatsapp'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null) return;
+    try {
+      Uri uri;
+      if (action == 'call') {
+        uri = Uri(scheme: 'tel', path: number);
+      } else if (action == 'sms') {
+        uri = Uri(scheme: 'sms', path: number);
+      } else {
+        final digits = number.replaceAll(RegExp(r'[^0-9]'), '');
+        if (digits.isEmpty) {
+          _toast('This contact number cannot be used for WhatsApp.');
+          return;
+        }
+        uri = Uri.https('wa.me', '/$digits');
+      }
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        _toast('That action is not available on this device.');
+      }
+    } catch (_) {
+      if (mounted) _toast('Could not open the selected phone app.');
+    }
   }
 
   Future<void> _send([String? override]) async {
