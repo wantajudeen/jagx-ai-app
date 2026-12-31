@@ -101,7 +101,7 @@ class BotTaskStore {
 
   static String get _base {
     final b = Env.jagxApiBase.isEmpty
-        ? 'https://jagx-ai-v2.onrender.com'
+        ? 'https://jagx-ai-v2-api-git-main-jagxs-projects.vercel.app'
         : Env.jagxApiBase.replaceAll(RegExp(r'/+$'), '');
     return b;
   }
