@@ -2,7 +2,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 
 /// Searches contacts locally on the device. Contact data is not uploaded.
 class DeviceContacts {
-  static Future<bool> get hasPermission async {
+  static Future<bool> requestAccess() async {
     try {
       return await FlutterContacts.requestPermission();
     } catch (_) {
@@ -11,7 +11,7 @@ class DeviceContacts {
   }
 
   static Future<List<Map<String, String>>> search(String query) async {
-    final allowed = await hasPermission;
+    final allowed = await requestAccess();
     if (!allowed) return const [];
     final contacts = await FlutterContacts.getContacts(
       withProperties: true,
