@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/agents.dart';
-import '../core/ai.dart';
 import '../core/bot_tasks.dart';
 import '../core/theme.dart';
 
@@ -71,25 +70,17 @@ class _BotScreenState extends State<BotScreen> {
       return;
     }
 
-    // Local fallback if /jobs is down
-    _log('Server offline — running on device');
-    try {
-      final reply = await Ai.multiAgentRun(goal: goal, onLog: _log);
-      task.status = 'done';
-      task.result = reply;
-      task.logs
-        ..clear()
-        ..addAll(_liveLog);
-      await BotTaskStore.update(task);
-      if (mounted) {
-        setState(() {
-          _result = reply;
-          _running = false;
-        });
-      }
-    } catch (e) {
-      _log('Failed: $e');
-      if (mounted) setState(() => _running = false);
+    // This screen is explicitly for work that must survive app closure.
+    // Never silently downgrade a background request to an in-process task.
+    task.status = 'failed';
+    task.logs.add('Background job service is unavailable. No device-only task was started.');
+    await BotTaskStore.update(task);
+    _log('Background job service unavailable — please retry when the server queue is online.');
+    if (mounted) {
+      setState(() {
+        _running = false;
+        _result = null;
+      });
     }
     await _reloadTasks();
   }
