@@ -13,6 +13,7 @@ import '../core/auth.dart';
 import '../core/export_doc.dart';
 import '../core/device_apps.dart';
 import '../core/device_contacts.dart';
+import '../core/device_share.dart';
 import '../core/models.dart';
 import '../core/profile.dart';
 import '../core/theme.dart';
@@ -26,7 +27,7 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _controller = TextEditingController();
   final _inputFocus = FocusNode();
   final _scroll = ScrollController();
@@ -43,12 +44,14 @@ class _ChatScreenState extends State<ChatScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _tabs = TabController(length: 2, vsync: this);
     _tabs.addListener(() {
       if (!_tabs.indexIsChanging) setState(() {});
     });
     _loadMeta();
     _loadHistory();
+    _loadSharedContent();
   }
 
   Future<void> _loadMeta() async {
@@ -96,7 +99,37 @@ class _ChatScreenState extends State<ChatScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadSharedContent();
+  }
+
+  Future<void> _loadSharedContent() async {
+    final shared = await DeviceShare.takeSharedContent();
+    if (!mounted || shared == null) return;
+    final parts = <String>[
+      if ((shared['subject'] ?? '').trim().isNotEmpty) shared['subject']!.trim(),
+      if ((shared['text'] ?? '').trim().isNotEmpty) shared['text']!.trim(),
+      if ((shared['fileText'] ?? '').trim().isNotEmpty) shared['fileText']!.trim(),
+      if ((shared['fileName'] ?? '').trim().isNotEmpty &&
+          (shared['fileText'] ?? '').trim().isEmpty)
+        '[Shared file: ${shared['fileName']}]',
+    ];
+    if (parts.isEmpty) return;
+    final incoming = parts.join('\n\n');
+    setState(() {
+      _controller.text = _controller.text.trim().isEmpty
+          ? incoming
+          : '${_controller.text.trim()}\n\n$incoming';
+      _controller.selection = TextSelection.collapsed(
+        offset: _controller.text.length,
+      );
+    });
+    _toast('Shared content added to your draft. Review it before sending.');
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _inputFocus.dispose();
     _scroll.dispose();
@@ -225,8 +258,20 @@ class _ChatScreenState extends State<ChatScreen>
 
   Future<void> _send([String? override]) async {
     final text = (override ?? _controller.text).trim();
+    final hasAttach = _pendingImage != null || _pendingFile != null;
     final contactMatch = RegExp(
-      r'^(?:find|search|look up) (?:a )?contacts?(?: named)? (.+)
+      r'^(?:find|search|look up) (?:a )?contacts?(?: named)? (.+)$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (contactMatch != null && !hasAttach) {
+      setState(() {
+        _messages.add(_Msg(text, true));
+        _controller.clear();
+      });
+      await _searchDeviceContacts(contactMatch.group(1)!.trim());
+      await _saveHistory();
+      return;
+    }
     if ((text.isEmpty && !hasAttach) || _loading) return;
 
     // Explicit device actions are handled locally; app names are never uploaded.
