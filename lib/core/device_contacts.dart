@@ -1,6 +1,7 @@
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 /// Searches contacts locally on the device. Contact data is not uploaded.
+/// Android permission is declared by the APK workflow.
 class DeviceContacts {
   static Future<bool> requestAccess() async {
     try {
