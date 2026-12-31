@@ -404,7 +404,34 @@ class _ChatScreenState extends State<ChatScreen>
     // Public search pages are opened through the installed app or browser.
     // The user remains signed in and decides what to read, like, reply to, or post.
     final socialSearchMatch = RegExp(
-      r'^search\\s+(x|twitter|facebook)\\s+for\\s+(.+)
+      r'^search\s+(x|twitter|facebook)\s+for\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (!hasAttach && socialSearchMatch != null) {
+      final platform = socialSearchMatch.group(1)!.toLowerCase();
+      final query = socialSearchMatch.group(2)!.trim();
+      final host = platform == 'facebook' ? 'www.facebook.com' : 'x.com';
+      final path = platform == 'facebook' ? '/search/top' : '/search';
+      final uri = Uri.https(host, path, {'q': query});
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      setState(() {
+        _messages.add(_Msg(text, true));
+        _messages.add(_Msg(
+          opened
+              ? 'Opened the $platform search. Review results and choose any action in the app.'
+              : 'Could not open the $platform search on this device.',
+          false,
+        ));
+        _controller.clear();
+      });
+      await _saveHistory();
+      _scrollDown();
+      return;
+    }
+
+    // Explicit device actions are handled locally; app names are never uploaded.
+    final openLinkMatch = RegExp(
       r'^(?:open|launch)\s+(?:this\s+)?(?:link\s+)?(https?://\S+)$',
       caseSensitive: false,
     ).firstMatch(text);
