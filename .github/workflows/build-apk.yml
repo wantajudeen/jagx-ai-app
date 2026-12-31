@@ -130,6 +130,8 @@ jobs:
           import android.content.Intent
           import android.content.pm.PackageManager
           import android.os.Build
+          import android.provider.Settings
+          import android.text.TextUtils
           import io.flutter.embedding.android.FlutterActivity
           import io.flutter.embedding.engine.FlutterEngine
           import io.flutter.plugin.common.MethodChannel
@@ -178,6 +180,33 @@ jobs:
                                       }}
                                   }}
                               }}
+                              "notificationAccessEnabled" -> {{
+                                  val enabled = Settings.Secure.getString(
+                                      contentResolver, "enabled_notification_listeners"
+                                  ) ?: ""
+                                  result.success(TextUtils.SimpleStringSplitter(':').run {{
+                                      setString(enabled)
+                                      var found = false
+                                      while (hasNext()) {{
+                                          if (next().equals(componentName.flattenToString(), true)) found = true
+                                      }}
+                                      found
+                                  }})
+                              }}
+                              "openNotificationAccessSettings" -> {{
+                                  startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                  result.success(true)
+                              }}
+                              "listNotifications" -> result.success(
+                                  JagxNotificationListenerService.snapshot(packageManager)
+                              )
+                              "replyToNotification" -> {{
+                                  val key = call.argument<String>("key").orEmpty()
+                                  val message = call.argument<String>("text").orEmpty()
+                                  result.success(
+                                      JagxNotificationListenerService.reply(this, key, message)
+                                  )
+                              }}
                               else -> result.notImplemented()
                           }}
                       }}
@@ -185,7 +214,82 @@ jobs:
           }}
           '''
           activity.write_text(source, encoding="utf-8")
-          print("Added launcher bridge:", activity)
+          listener = activity.parent / "JagxNotificationListenerService.kt"
+          listener_source = f'''package {{package}}
+
+          import android.app.Notification
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.content.Context
+          import android.content.pm.PackageManager
+          import android.service.notification.NotificationListenerService
+          import android.service.notification.StatusBarNotification
+          import android.app.RemoteInput
+          import android.content.Intent
+          import android.os.Bundle
+
+          class JagxNotificationListenerService : NotificationListenerService() {{
+              override fun onNotificationPosted(sbn: StatusBarNotification?) {{
+                  if (sbn != null) synchronized(entries) {{ entries[sbn.key] = sbn }}
+              }}
+
+              override fun onNotificationRemoved(sbn: StatusBarNotification?) {{
+                  if (sbn != null) synchronized(entries) {{ entries.remove(sbn.key) }}
+              }}
+
+              companion object {{
+                  private val entries = linkedMapOf<String, StatusBarNotification>()
+
+                  fun snapshot(pm: PackageManager): List<Map<String, Any?>> =
+                      synchronized(entries) {{
+                          entries.values.toList().takeLast(60).mapNotNull {{ sbn ->
+                              try {{
+                                  val extras = sbn.notification.extras
+                                  val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                                  val body = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+                                      ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+                                  val app = try {{
+                                      pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString()
+                                  }} catch (_: Exception) {{ sbn.packageName }}
+                                  val actions = sbn.notification.actions ?: emptyArray()
+                                  val replyIndex = actions.indexOfFirst {{ action ->
+                                      action.remoteInputs?.isNotEmpty() == true && action.actionIntent != null
+                                  }}
+                                  if (title.isBlank() && body.isBlank()) null else mapOf(
+                                      "key" to sbn.key,
+                                      "app" to app,
+                                      "packageName" to sbn.packageName,
+                                      "title" to title,
+                                      "text" to body,
+                                      "canReply" to (replyIndex >= 0),
+                                      "replyAction" to replyIndex
+                                  )
+                              }} catch (_: Exception) {{ null }}
+                          }}
+                      }}
+
+                  fun reply(context: Context, key: String, message: String): Boolean {{
+                      if (message.isBlank()) return false
+                      val sbn = synchronized(entries) {{ entries[key] }} ?: return false
+                      return try {{
+                          val actions = sbn.notification.actions ?: emptyArray()
+                          val action = actions.firstOrNull {{
+                              it.remoteInputs?.isNotEmpty() == true && it.actionIntent != null
+                          }} ?: return false
+                          val inputs = action.remoteInputs ?: return false
+                          val fillIn = Intent()
+                          val results = Bundle()
+                          inputs.forEach {{ input -> results.putCharSequence(input.resultKey, message) }}
+                          RemoteInput.addResultsToIntent(inputs, fillIn, results)
+                          action.actionIntent.send(context, 0, fillIn)
+                          true
+                      }} catch (_: Exception) {{ false }}
+                  }}
+              }}
+          }}
+          '''
+          listener.write_text(listener_source, encoding="utf-8")
+          print("Added launcher and notification bridges:", activity, listener)
           PY
 
       - name: Pub get
