@@ -131,7 +131,6 @@ jobs:
           import android.content.pm.PackageManager
           import android.os.Build
           import android.provider.Settings
-          import android.text.TextUtils
           import io.flutter.embedding.android.FlutterActivity
           import io.flutter.embedding.engine.FlutterEngine
           import io.flutter.plugin.common.MethodChannel
@@ -184,13 +183,8 @@ jobs:
                                   val enabled = Settings.Secure.getString(
                                       contentResolver, "enabled_notification_listeners"
                                   ) ?: ""
-                                  result.success(TextUtils.SimpleStringSplitter(':').run {{
-                                      setString(enabled)
-                                      var found = false
-                                      while (hasNext()) {{
-                                          if (next().equals(componentName.flattenToString(), true)) found = true
-                                      }}
-                                      found
+                                  result.success(enabled.split(":").any {{
+                                      it.equals(componentName.flattenToString(), true)
                                   }})
                               }}
                               "openNotificationAccessSettings" -> {{
@@ -229,6 +223,13 @@ jobs:
           import android.os.Bundle
 
           class JagxNotificationListenerService : NotificationListenerService() {{
+              override fun onListenerConnected() {{
+                  super.onListenerConnected()
+                  activeNotifications?.forEach {{ sbn ->
+                      synchronized(entries) {{ entries[sbn.key] = sbn }}
+                  }}
+              }}
+
               override fun onNotificationPosted(sbn: StatusBarNotification?) {{
                   if (sbn != null) synchronized(entries) {{ entries[sbn.key] = sbn }}
               }}
@@ -344,7 +345,7 @@ jobs:
               if not activity_files:
                   raise SystemExit("MainActivity.kt not found while registering notification service")
               activity_source = activity_files[0].read_text(encoding="utf-8")
-              package_match = re.search(r"^package\\s+([\\w.]+)", activity_source, re.M)
+              package_match = re.search(r"^package\s+([\w.]+)", activity_source, re.M)
               if not package_match:
                   raise SystemExit("Could not determine Android Kotlin package")
               package = package_match.group(1)
