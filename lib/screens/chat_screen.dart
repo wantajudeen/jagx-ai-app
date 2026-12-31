@@ -278,6 +278,7 @@ class _ChatScreenState extends State<ChatScreen>
     });
     final p = await SharedPreferences.getInstance();
     await p.remove('jx_chat_history');
+    await Ai.resetCurrentConversation();
   }
 
   Future<void> _exportPdf(_Msg m) async {
