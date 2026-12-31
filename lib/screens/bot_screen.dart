@@ -95,7 +95,7 @@ class _BotScreenState extends State<BotScreen> {
       if (t.result != null && t.result!.isNotEmpty) _result = t.result;
     });
     await _reloadTasks();
-    if (t.status == 'done' || t.status == 'failed' || t.status == 'cancelled' || t.status == 'unavailable') {
+    if (t.status == 'done' || t.status == 'failed' || t.status == 'cancelled' || t.status == 'unavailable' || t.status == 'interrupted') {
       _poll?.cancel();
       if (mounted) setState(() => _running = false);
     }
@@ -326,7 +326,8 @@ class _BotScreenState extends State<BotScreen> {
                                           ? Icons.hourglass_top
                                           : t.status == 'failed' ||
                                                   t.status == 'cancelled' ||
-                                                  t.status == 'unavailable'
+                                                  t.status == 'unavailable' ||
+                                                  t.status == 'interrupted'
                                               ? Icons.error_outline
                                               : Icons.schedule,
                                   color: Jx.dim,
