@@ -425,6 +425,8 @@ jobs:
                               '<data android:mimeType="text/plain" /></intent-filter>')
               if 'android.intent.action.SEND' not in t:
                   t = t.replace('</activity>', '    ' + share_filter + chr(10) + '</activity>', 1)
+              if 'android:launchMode="singleTop"' not in t:
+                  t = t.replace('<activity', '<activity android:launchMode="singleTop"', 1)
               service = ('<service android:name="com.pravera.flutter_foreground_task.service.ForegroundService" '
                          'android:foregroundServiceType="dataSync" android:exported="false" />')
               if 'com.pravera.flutter_foreground_task.service.ForegroundService' not in t:
