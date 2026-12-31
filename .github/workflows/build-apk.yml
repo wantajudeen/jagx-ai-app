@@ -403,6 +403,7 @@ jobs:
                   raise SystemExit("Could not determine Android Kotlin package")
               package = package_match.group(1)
               permissions = [
+                  'android.permission.READ_CONTACTS',
                   'android.permission.FOREGROUND_SERVICE',
                   'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
                   'android.permission.POST_NOTIFICATIONS',
