@@ -527,8 +527,8 @@ class _AuthScreenState extends State<AuthScreen> {
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 800;
             final content = Container(
-              width: wide ? 1060 : double.infinity,
-              constraints: BoxConstraints(minHeight: wide ? 650 : 0),
+              width: constraints.maxWidth,
+              constraints: BoxConstraints(maxWidth: 1060, minHeight: wide ? 650 : 0),
               decoration: BoxDecoration(
                 color: _panel,
                 borderRadius: BorderRadius.circular(wide ? 24 : 18),
