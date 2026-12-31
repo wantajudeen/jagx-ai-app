@@ -215,7 +215,7 @@ jobs:
           '''
           activity.write_text(source, encoding="utf-8")
           listener = activity.parent / "JagxNotificationListenerService.kt"
-          listener_source = f'''package {{package}}
+          listener_source = f'''package {package}
 
           import android.app.Notification
           import android.app.NotificationManager
@@ -340,6 +340,14 @@ jobs:
           # Visible, user-controlled Android foreground notification for active JagX jobs.
           if man.exists():
               t = man.read_text(encoding='utf-8')
+              activity_files = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+              if not activity_files:
+                  raise SystemExit("MainActivity.kt not found while registering notification service")
+              activity_source = activity_files[0].read_text(encoding="utf-8")
+              package_match = re.search(r"^package\\s+([\\w.]+)", activity_source, re.M)
+              if not package_match:
+                  raise SystemExit("Could not determine Android Kotlin package")
+              package = package_match.group(1)
               permissions = [
                   'android.permission.FOREGROUND_SERVICE',
                   'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
