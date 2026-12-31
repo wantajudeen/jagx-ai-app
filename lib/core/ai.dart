@@ -362,7 +362,7 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
 
         final answer = StringBuffer();
         String? streamError;
-        for (final line in raw.split(RegExp(r'\\r?\\n'))) {
+        for (final line in raw.split(RegExp(r'\r?\n'))) {
           if (!line.startsWith('data:')) continue;
           final eventText = line.substring(5).trim();
           if (eventText.isEmpty || eventText == '[DONE]') continue;
