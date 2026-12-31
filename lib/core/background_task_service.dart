@@ -62,7 +62,7 @@ class JagxBackgroundTaskService {
       serviceId: 241,
       serviceTypes: [ForegroundServiceTypes.dataSync],
       notificationTitle: 'JagX AI is working',
-      notificationText: task.goal,
+      notificationText: 'Working in background · controls available',
       notificationButtons: const [
         NotificationButton(id: 'pause', text: 'Pause'),
         NotificationButton(id: 'stop', text: 'Stop'),
@@ -222,7 +222,7 @@ class JagxBackgroundTaskHandler extends TaskHandler {
       final stage = progress['stage']?.toString();
       final event = progress['event']?.toString();
       final text = (_paused || status == 'paused')
-          ? 'Paused · ' + _goal
+          ? 'Paused by you · Resume or Stop'
           : ((stage?.isNotEmpty == true)
               ? stage! + ((event?.isNotEmpty == true) ? ' · ' + event! : '')
               : _goal);
@@ -232,7 +232,7 @@ class JagxBackgroundTaskHandler extends TaskHandler {
       } else if (['done', 'completed', 'failed', 'cancelled', 'interrupted'].contains(status)) {
         await FlutterForegroundTask.updateService(
           notificationTitle: 'JagX AI task ' + status,
-          notificationText: _goal,
+          notificationText: 'Task finished. Open JagX AI for details.',
           notificationButtons: const [],
         );
         Timer(const Duration(seconds: 7), () => FlutterForegroundTask.stopService());
@@ -258,10 +258,10 @@ class JagxBackgroundTaskHandler extends TaskHandler {
     }
     if (action == 'pause') {
       _paused = true;
-      await _showPaused('Paused · ' + _goal);
+      await _showPaused('Paused by you · Resume or Stop');
     } else if (action == 'resume') {
       _paused = false;
-      await _showRunning('Resumed · ' + _goal);
+      await _showRunning('Working in background · controls available');
     } else if (action == 'cancel') {
       await FlutterForegroundTask.updateService(
         notificationTitle: 'JagX AI task stopped',
