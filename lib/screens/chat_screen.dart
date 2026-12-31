@@ -171,7 +171,28 @@ class _ChatScreenState extends State<ChatScreen>
 
     // Explicit device actions are handled locally; app names are never uploaded.
     final openLinkMatch = RegExp(
-      r'^(?:open|launch)\\s+(?:this\\s+)?(?:link\\s+)?(https?://\\S+)
+      r'^(?:open|launch)\s+(?:this\s+)?(?:link\s+)?(https?://\S+)$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    final openAppMatch = RegExp(
+      r'^(?:open|launch)\s+(?:the\s+)?(?:app\s+)?(.+)$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (!hasAttach && (openLinkMatch != null || openAppMatch != null)) {
+      final result = openLinkMatch != null
+          ? await DeviceApps.openLink(openLinkMatch.group(1)!)
+          : await DeviceApps.openApp(openAppMatch!.group(1)!);
+      if (!mounted) return;
+      setState(() {
+        _messages.add(_Msg(text, true));
+        _messages.add(_Msg(result, false));
+        _controller.clear();
+      });
+      await _saveHistory();
+      _scrollDown();
+      return;
+    }
+
     final isBuild = _tabs.index == 1;
     var userLine = text;
     if (_pendingImage != null) {
