@@ -176,7 +176,7 @@ class _ChatScreenState extends State<ChatScreen>
           title: const Text('Enable notification access',
               style: TextStyle(color: Jx.text)),
           content: const Text(
-            'JagX AI can show notifications from apps you choose to keep on your phone and use reply actions that those apps provide. Notification text is handled locally by this feature and is not sent to the JagX AI server. Android requires you to enable this access yourself in Settings.',
+            'Android notification access can expose notification text from multiple apps on this phone to JagX AI. JagX AI uses it only in this on-device notification viewer and supported quick replies; this feature does not upload notification text to the JagX AI server. You can revoke access at any time in Android Settings. Enable it only if you are comfortable sharing notification content with the JagX AI app.',
             style: TextStyle(color: Jx.muted),
           ),
           actions: [
