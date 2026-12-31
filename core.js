@@ -1,5 +1,5 @@
 (function(){
-  var API=String((window.JAGX_CONFIG&&window.JAGX_CONFIG.apiBase)||'https://jagx-ai-v2.onrender.com').replace(/\\/+$/,'');
+  var API=String((window.JAGX_CONFIG&&window.JAGX_CONFIG.apiBase)||'https://jagx-ai-v2.onrender.com').replace(/\/+$/,'');
   var SUPABASE_URL='https://xxxyqzuwvavqsccnlkxa.supabase.co';
   var SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4eHlxenV3dmF2cXNjY25sa3hhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1NjY4MDcsImV4cCI6MjEwNTE0MjgwN30.pd3D3ULeR90gM7HB8xAlERr8swUyc_aJaIxDqc-vH2Y';
   var supabase=null,session=null,modeSignUp=false,mode='chat',botOn=false,pendingFile=null;var pendingAtts=[];
