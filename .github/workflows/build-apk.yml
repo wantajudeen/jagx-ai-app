@@ -1,4 +1,4 @@
-name: Build Flutter Android APK
+name: Build JagX AI Android Play Bundle and APK
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   build:
-    name: Flutter APK
+    name: Android release bundle and APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -443,6 +443,172 @@ jobs:
 
           # enable cleartext for debug if needed — skip for release
           print('android patches done')
+          PY
+
+      - name: Configure Play upload signing (when repository secrets are present)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          kts = Path("android/app/build.gradle.kts")
+          path = gradle if gradle.exists() else kts
+          text = path.read_text(encoding="utf-8")
+          values = ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"]
+          present = [bool(os.environ.get(k, "").strip()) for k in values]
+          if any(present) and not all(present):
+              raise SystemExit("Incomplete Android upload-key secrets. Configure all four secrets or none.")
+          if not all(present):
+              # Do not let Flutter's template debug key masquerade as a Play upload.
+              text = re.sub(r'(?m)^\\s*signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)\\s*        run: dart run flutter_launcher_icons || true
+
+      - name: Analyze (non-fatal)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      - name: Build release APK and Google Play App Bundle
+        run: |
+          set -euo pipefail
+          flutter build apk --release --no-tree-shake-icons
+          flutter build appbundle --release --no-tree-shake-icons
+          ls -la build/app/outputs/flutter-apk/ build/app/outputs/bundle/release/
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/JagX-AI.apk
+
+      - name: Upload APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JagX-AI-Android-release
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/JagX-AI.apk
+            build/app/outputs/bundle/release/app-release.aab
+            PLAY_SIGNING_STATUS.txt
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (APK only; Play AAB stays in Actions artifact)
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: JagX AI APK
+          files: |
+            build/app/outputs/flutter-apk/JagX-AI.apk
+            build/app/outputs/flutter-apk/app-release.apk
+          body: |
+            Latest JagX AI Android build (by JRILICENSE).
+            - Server bot jobs (keeps working after close)
+            - Connectors + sandbox client
+            - GitHub vault connect
+            Install: download **JagX-AI.apk**, allow unknown sources if asked.
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-build-failure-logs
+          path: |
+            **/*.log
+            android/**/*.gradle*
+          if-no-files-found: ignore
+, '', text)
+              text = re.sub(r'(?m)^\\s*signingConfig\\s+signingConfigs\\.debug\\s*        run: dart run flutter_launcher_icons || true
+
+      - name: Analyze (non-fatal)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      - name: Build release APK
+        run: |
+          set -euo pipefail
+          flutter build apk --release --no-tree-shake-icons
+          ls -la build/app/outputs/flutter-apk/
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/JagX-AI.apk
+
+      - name: Upload APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JagX-AI-apk
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/JagX-AI.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: JagX AI APK
+          files: |
+            build/app/outputs/flutter-apk/JagX-AI.apk
+            build/app/outputs/flutter-apk/app-release.apk
+          body: |
+            Latest JagX AI Android build (by JRILICENSE).
+            - Server bot jobs (keeps working after close)
+            - Connectors + sandbox client
+            - GitHub vault connect
+            Install: download **JagX-AI.apk**, allow unknown sources if asked.
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-build-failure-logs
+          path: |
+            **/*.log
+            android/**/*.gradle*
+          if-no-files-found: ignore
+, '', text)
+              path.write_text(text, encoding="utf-8")
+              Path("PLAY_SIGNING_STATUS.txt").write_text("Unsigned AAB: upload key secrets are not configured. Not uploadable to Play Console.\\n")
+              print("Upload key not configured; release bundle will be explicitly unsigned.")
+              raise SystemExit(0)
+          import base64
+          key_path = Path("android/app/upload-key.jks")
+          key_path.write_bytes(base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True))
+          if path.suffix == ".kts":
+              block = '''
+          signingConfigs {
+              create("playRelease") {
+                  storeFile = file("upload-key.jks")
+                  storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+          '''
+              text = text.replace("    buildTypes {", block + "\\n    buildTypes {", 1)
+              text = re.sub(r'signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)', 'signingConfig = signingConfigs.getByName("playRelease")', text)
+              text = re.sub(r'(release\\s*\\{)', r'\\1\\n            signingConfig = signingConfigs.getByName("playRelease")', text, count=1)
+          else:
+              block = '''
+          signingConfigs {
+              playRelease {
+                  storeFile file("upload-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+          '''
+              text = text.replace("    buildTypes {", block + "\\n    buildTypes {", 1)
+              text = re.sub(r'signingConfig\\s+signingConfigs\\.debug', 'signingConfig signingConfigs.playRelease', text)
+              text = re.sub(r'(release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.playRelease', text, count=1)
+          path.write_text(text, encoding="utf-8")
+          Path("PLAY_SIGNING_STATUS.txt").write_text("Signed with the configured Play upload key.\\n")
+          print("Play upload signing configured.")
           PY
 
       - name: Launcher icons
