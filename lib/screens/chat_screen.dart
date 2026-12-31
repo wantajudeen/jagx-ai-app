@@ -13,6 +13,7 @@ import '../core/auth.dart';
 import '../core/export_doc.dart';
 import '../core/device_apps.dart';
 import '../core/device_notifications.dart';
+import '../core/device_share.dart';
 import '../core/models.dart';
 import '../core/profile.dart';
 import '../core/theme.dart';
@@ -26,7 +27,7 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _controller = TextEditingController();
   final _inputFocus = FocusNode();
   final _scroll = ScrollController();
@@ -43,12 +44,14 @@ class _ChatScreenState extends State<ChatScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _tabs = TabController(length: 2, vsync: this);
     _tabs.addListener(() {
       if (!_tabs.indexIsChanging) setState(() {});
     });
     _loadMeta();
     _loadHistory();
+    _loadSharedContent();
   }
 
   Future<void> _loadMeta() async {
@@ -93,6 +96,38 @@ class _ChatScreenState extends State<ChatScreen>
         }).toList(),
       ),
     );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadSharedContent();
+  }
+
+  Future<void> _loadSharedContent() async {
+    final shared = await DeviceShare.takeSharedContent();
+    if (!mounted || shared == null) return;
+    final text = (shared['text'] ?? '').trim();
+    final subject = (shared['subject'] ?? '').trim();
+    final fileName = (shared['fileName'] ?? '').trim();
+    final fileText = (shared['fileText'] ?? '').trim();
+    final mime = (shared['mimeType'] ?? '').trim();
+    final parts = <String>[
+      'Please help me analyse this content shared from another app.',
+      if (subject.isNotEmpty) 'Subject: $subject',
+      if (text.isNotEmpty) text,
+      if (fileText.isNotEmpty) 'Shared text file ($fileName):\n$fileText',
+      if (fileName.isNotEmpty && fileText.isEmpty)
+        'A file named "$fileName" was shared (type: $mime), but this share handler currently reads text content only. Ask me to upload it through the attachment button if you need to inspect it.',
+    ];
+    if (parts.length == 1) return;
+    setState(() {
+      _controller.text = parts.join('\n\n');
+      _controller.selection = TextSelection.collapsed(
+        offset: _controller.text.length,
+      );
+    });
+    _inputFocus.requestFocus();
+    _toast('Shared content is ready. Review it, then tap Send.');
   }
 
   @override
