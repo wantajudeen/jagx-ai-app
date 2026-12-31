@@ -458,6 +458,29 @@ jobs:
                   root_gradle.write_text(gradle_text + '\\n' + override, encoding='utf-8')
                   print('Applied API 36 compileSdk override to Android plugin subprojects')
 
+          # Flutter plugins can declare their own compileSdk (file_picker currently resolves to 34).
+          # Patch only the build-time Pub cache; no dependency source is committed to the app.
+          import os
+          pub_cache = Path(os.environ.get('PUB_CACHE', str(Path.home() / '.pub-cache')))
+          hosted = pub_cache / 'hosted' / 'pub.dev'
+          patched_plugins = []
+          if hosted.exists():
+              for gradle_file in list(hosted.rglob('build.gradle')) + list(hosted.rglob('build.gradle.kts')):
+                  try:
+                      plugin_text = gradle_file.read_text(encoding='utf-8')
+                  except (OSError, UnicodeDecodeError):
+                      continue
+                  changed = plugin_text
+                  changed = re.sub(r'compileSdkVersion\\s+34\\b', 'compileSdkVersion 36', changed)
+                  changed = re.sub(r'compileSdk\\s*=\\s*34\\b', 'compileSdk = 36', changed)
+                  changed = re.sub(r'compileSdk\\s+34\\b', 'compileSdk 36', changed)
+                  if changed != plugin_text:
+                      gradle_file.write_text(changed, encoding='utf-8')
+                      patched_plugins.append(str(gradle_file))
+          print('Patched plugin Gradle compileSdk declarations:', len(patched_plugins))
+          for plugin_path in patched_plugins:
+              print(plugin_path)
+
           # enable cleartext for debug if needed — skip for release
           print('android patches done')
           PY
