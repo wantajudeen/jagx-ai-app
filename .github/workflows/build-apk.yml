@@ -154,11 +154,11 @@ jobs:
                   if permission not in t:
                       m = re.search(r'<manifest[^>]*>', t)
                       if m:
-                          t = t[:m.end()] + '\\n    <uses-permission android:name="' + permission + '"/>' + t[m.end():]
+                          t = t[:m.end()] + '\n    <uses-permission android:name="' + permission + '"/>' + t[m.end():]
               service = ('<service android:name="com.pravera.flutter_foreground_task.service.ForegroundService" '
                          'android:foregroundServiceType="dataSync" android:exported="false" />')
               if 'com.pravera.flutter_foreground_task.service.ForegroundService' not in t:
-                  t = t.replace('</application>', '    ' + service + '\\n</application>')
+                  t = t.replace('</application>', '    ' + service + '\n</application>')
               man.write_text(t, encoding='utf-8')
               print('foreground task permissions/service configured')
 
