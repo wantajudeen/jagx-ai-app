@@ -5,12 +5,15 @@ import 'env.dart';
 
 /// Real-time auth via Supabase (email + Google).
 class Auth {
+  static bool _initialized = false;
+  static void markInitialized() => _initialized = true;
+
   static const _kGuest = 'jx_guest';
   static const redirectScheme = 'com.jagx.jagxai://login-callback/';
 
   static SupabaseClient get _sb => Supabase.instance.client;
 
-  static bool get ready => Env.hasSupabase;
+  static bool get ready => Env.hasSupabase && _initialized;
 
   static User? get user => ready ? _sb.auth.currentUser : null;
 
