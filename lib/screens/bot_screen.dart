@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/agents.dart';
+import '../core/auth.dart';
+import '../core/background_task_service.dart';
 import '../core/bot_tasks.dart';
 import '../core/theme.dart';
 
@@ -64,6 +66,13 @@ class _BotScreenState extends State<BotScreen> {
     if (task.serverSide) {
       _log('Server job ${task.id.substring(0, 8)}…');
       _log('Safe to close the app — work continues on server');
+      final token = Auth.session?.accessToken;
+      if (token != null && token.isNotEmpty) {
+        final started = await JagxBackgroundTaskService.start(task: task, accessToken: token);
+        if (!started && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Android notification permission is needed to show background task controls.')));
+        }
+      }
       _poll?.cancel();
       _poll = Timer.periodic(const Duration(seconds: 4), (_) => _pollJob(task.id));
       await _pollJob(task.id);
@@ -97,6 +106,7 @@ class _BotScreenState extends State<BotScreen> {
     await _reloadTasks();
     if (t.status == 'done' || t.status == 'failed' || t.status == 'cancelled' || t.status == 'unavailable' || t.status == 'interrupted') {
       _poll?.cancel();
+      await JagxBackgroundTaskService.stop();
       if (mounted) setState(() => _running = false);
     }
   }
@@ -111,9 +121,16 @@ class _BotScreenState extends State<BotScreen> {
     await _reloadTasks();
     if (action == 'cancel') {
       _poll?.cancel();
+      await JagxBackgroundTaskService.stop();
       if (mounted) setState(() => _running = false);
+    } else if (action == 'pause') {
+      await JagxBackgroundTaskService.pause();
     } else if (action == 'resume' && mounted) {
       setState(() => _running = true);
+      final token = Auth.session?.accessToken;
+      if (token != null && token.isNotEmpty) {
+        await JagxBackgroundTaskService.resume(task: task, accessToken: token);
+      }
       _poll?.cancel();
       _poll = Timer.periodic(const Duration(seconds: 4), (_) => _pollJob(task.id));
       await _pollJob(task.id);
