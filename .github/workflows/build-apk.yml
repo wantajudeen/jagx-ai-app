@@ -447,10 +447,10 @@ jobs:
 
       - name: Configure Play upload signing
         env:
-          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -471,7 +471,7 @@ jobs:
               text = text.replace("signingConfig signingConfigs.debug", "")
               gradle.write_text(text, encoding="utf-8")
               Path("PLAY_UPLOAD_SIGNING_REQUIRED.txt").write_text(
-                  "Unsigned AAB: configure all four ANDROID_* upload-key GitHub secrets before uploading to Play Console.\\n",
+                  "Unsigned AAB: configure all four ANDROID_* upload-key GitHub secrets before uploading to Play Console.\n",
                   encoding="utf-8"
               )
               print("No upload key secrets found; AAB will be unsigned.")
@@ -489,7 +489,7 @@ jobs:
               }
           }
           '''
-                  text = text.replace("    buildTypes {", config + "\\n    buildTypes {", 1)
+                  text = text.replace("    buildTypes {", config + "\n    buildTypes {", 1)
                   text = text.replace('signingConfig = signingConfigs.getByName("debug")',
                                       'signingConfig = signingConfigs.getByName("playRelease")')
                   text = text.replace('signingConfig = signingConfigs.getByName("debug")',
@@ -507,11 +507,11 @@ jobs:
               }
           }
           '''
-                  text = text.replace("    buildTypes {", config + "\\n    buildTypes {", 1)
+                  text = text.replace("    buildTypes {", config + "\n    buildTypes {", 1)
                   text = text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.playRelease")
               gradle.write_text(text, encoding="utf-8")
               Path("PLAY_UPLOAD_SIGNING_REQUIRED.txt").write_text(
-                  "AAB signed with the configured JagX Play upload key.\\n",
+                  "AAB signed with the configured JagX Play upload key.\n",
                   encoding="utf-8"
               )
               print("Play upload key configured.")
