@@ -53,7 +53,7 @@ jobs:
             echo "SUPABASE_URL=${URL}"
             echo "SUPABASE_ANON_KEY=${KEY}"
             # Provider/API keys stay on the server; never embed them in a mobile binary.
-            echo "JAGX_API_BASE=https://jagx-ai-v2.onrender.com"
+            echo "JAGX_API_BASE=https://jagx-ai-v2-api-git-main-jagxs-projects.vercel.app"
           } > .env
           echo "Wrote .env ($(wc -l < .env) lines)"
           test -s .env
