@@ -104,7 +104,7 @@ class _BotScreenState extends State<BotScreen> {
       if (t.result != null && t.result!.isNotEmpty) _result = t.result;
     });
     await _reloadTasks();
-    if (t.status == 'done' || t.status == 'failed' || t.status == 'cancelled' || t.status == 'unavailable' || t.status == 'interrupted') {
+    if (t.status == 'done' || t.status == 'completed' || t.status == 'failed' || t.status == 'cancelled' || t.status == 'unavailable' || t.status == 'interrupted') {
       _poll?.cancel();
       await JagxBackgroundTaskService.stop();
       if (mounted) setState(() => _running = false);
@@ -124,7 +124,7 @@ class _BotScreenState extends State<BotScreen> {
       await JagxBackgroundTaskService.stop();
       if (mounted) setState(() => _running = false);
     } else if (action == 'pause') {
-      await JagxBackgroundTaskService.pause();
+      await JagxBackgroundTaskService.pauseDisplay();
     } else if (action == 'resume' && mounted) {
       setState(() => _running = true);
       final token = Auth.session?.accessToken;
