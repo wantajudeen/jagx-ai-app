@@ -93,6 +93,10 @@ class BotTaskStore {
     receiveTimeout: const Duration(seconds: 40),
   ));
 
+  /// Stable authenticated account ID used by legacy sandbox endpoints.
+  /// Guest mode is deliberately labelled as guest rather than inventing an ID.
+  static Future<String> userId() async => Auth.user?.id ?? 'guest';
+
   static String get _base {
     final b = Env.jagxApiBase.isEmpty
         ? 'https://jagx-ai-v2.onrender.com'
