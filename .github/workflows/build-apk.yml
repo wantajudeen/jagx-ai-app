@@ -522,21 +522,24 @@ jobs:
       - name: Analyze (non-fatal)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
 
-      - name: Build release APK
+      - name: Build release APK and Google Play App Bundle
         run: |
           set -euo pipefail
           flutter build apk --release --no-tree-shake-icons
-          ls -la build/app/outputs/flutter-apk/
+          flutter build appbundle --release --no-tree-shake-icons
+          ls -la build/app/outputs/flutter-apk/ build/app/outputs/bundle/release/
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/JagX-AI.apk
 
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: JagX-AI-apk
+          name: JagX-AI-Android-Play-preparation
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/flutter-apk/JagX-AI.apk
+            build/app/outputs/bundle/release/app-release.aab
+            PLAY_UPLOAD_SIGNING_REQUIRED.txt
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -553,7 +556,7 @@ jobs:
             - Server bot jobs (keeps working after close)
             - Connectors + sandbox client
             - GitHub vault connect
-            Install: download **JagX-AI.apk**, allow unknown sources if asked.
+            This APK is for internal testing only. The AAB is the Google Play upload package and must be signed with the configured private upload key.
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
