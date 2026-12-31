@@ -16,7 +16,7 @@ void jagxBackgroundTaskCallback() {
 /// A visible Android foreground service. AI work stays on JagX's server;
 /// this service monitors the job and forwards user pause/stop actions.
 class JagxBackgroundTaskService {
-  static Future<void> initialize() async {
+  static void initialize() {
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'jagx_background_tasks',
@@ -73,15 +73,29 @@ class JagxBackgroundTaskService {
     return result is ServiceRequestSuccess;
   }
 
-  static Future<void> pause() async {
+  static Future<void> pauseDisplay() async {
     if (await FlutterForegroundTask.isRunningService) {
-      FlutterForegroundTask.sendDataToTask('pause');
+      await FlutterForegroundTask.updateService(
+        notificationTitle: 'JagX AI task paused',
+        notificationText: 'Paused by you',
+        notificationButtons: const [
+          NotificationButton(id: 'resume', text: 'Resume'),
+          NotificationButton(id: 'stop', text: 'Stop'),
+        ],
+      );
     }
   }
 
   static Future<void> resume({required BotTask task, required String accessToken}) async {
     if (await FlutterForegroundTask.isRunningService) {
-      FlutterForegroundTask.sendDataToTask('resume');
+      await FlutterForegroundTask.updateService(
+        notificationTitle: 'JagX AI is working',
+        notificationText: task.goal,
+        notificationButtons: const [
+          NotificationButton(id: 'pause', text: 'Pause'),
+          NotificationButton(id: 'stop', text: 'Stop'),
+        ],
+      );
     } else {
       await start(task: task, accessToken: accessToken);
     }
