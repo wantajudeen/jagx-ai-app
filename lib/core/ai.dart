@@ -276,6 +276,14 @@ When TOOL RESULT is provided, treat it as evidence and explain limitations if it
     );
   }
 
+  /// Start a fresh V2 thread when the user taps New chat.
+  static Future<void> resetCurrentConversation() async {
+    final userId = Auth.user?.id;
+    if (userId == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('jx_v2_conversation_$userId');
+  }
+
   static Future<String?> _jagxChat({
     required List<Map<String, String>> messages,
     required String modelId,
