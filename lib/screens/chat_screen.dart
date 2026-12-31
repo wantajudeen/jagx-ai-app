@@ -387,7 +387,9 @@ class _ChatScreenState extends State<ChatScreen>
     final text = (override ?? _controller.text).trim();
     final hasAttach = _pendingImage != null || _pendingFile != null;
     final contactMatch = RegExp(
-      r'^(?:(?:find|search|look up) (?:a )?contacts?(?: named)?|call|phone|text|message|whatsapp) (.+)
+      r'^(?:(?:find|search|look up) (?:a )?contacts?(?: named)?|call|phone|text|message|whatsapp) (.+)$',
+      caseSensitive: false,
+    ).firstMatch(text);
     if (contactMatch != null && !hasAttach) {
       setState(() {
         _messages.add(_Msg(text, true));
