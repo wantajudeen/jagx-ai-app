@@ -452,9 +452,9 @@ jobs:
                       plugin_text = gradle_file.read_text(encoding="utf-8")
                   except (OSError, UnicodeDecodeError):
                       continue
-                  changed = re.sub(r"compileSdkVersion\\s+3[4-6]\\b", "compileSdkVersion 36", plugin_text)
-                  changed = re.sub(r"compileSdk\\s*=\\s*3[4-6]\\b", "compileSdk = 36", changed)
-                  changed = re.sub(r"compileSdk\\s+3[4-6]\\b", "compileSdk 36", changed)
+                  changed = re.sub(r"compileSdkVersion\s+3[4-6]\b", "compileSdkVersion 36", plugin_text)
+                  changed = re.sub(r"compileSdk\s*=\s*3[4-6]\b", "compileSdk = 36", changed)
+                  changed = re.sub(r"compileSdk\s+3[4-6]\b", "compileSdk 36", changed)
                   if changed != plugin_text:
                       gradle_file.write_text(changed, encoding="utf-8")
                       patched_plugins.append(str(gradle_file))
